@@ -76,7 +76,7 @@ fun HomeScreen(model: Model, onOpen: (Tile, Offset) -> Unit, onAdd: () -> Unit, 
             IconButton({ model.settingsOpen = true }) { Glyph(R.drawable.ic_settings, stringResource(R.string.settings)) }
             IconButton(onAdd) { Glyph(R.drawable.ic_add, stringResource(R.string.add_page), tint = MaterialTheme.colorScheme.primary) }
         }
-        if (!model.localAllowed && model.tiles.any { isLocalHost(hostOf(it.url).orEmpty()) }) {
+        if (!model.localAllowed && model.tiles.any { needsLocalAccess(it.url) }) {
             Surface(Modifier.fillMaxWidth().padding(bottom = 12.dp), RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.padding(16.dp)) {
                     Text(stringResource(R.string.network_blocked), style = MaterialTheme.typography.bodyLarge)

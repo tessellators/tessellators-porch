@@ -148,9 +148,11 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
     fun toggleDesktop() {
         tile = tile.copy(desktop = !tile.desktop)
         model.setDesktop(tile)
-        web?.let(::applyDesktop)
         shown = false
-        reload()
+        // A reload keeps the zoom of the other view, which would show only a corner of the desktop page.
+        web?.let { removeView(it); it.destroy() }
+        createWeb()
+        load(address)
     }
 
     // Loading and trouble
@@ -212,7 +214,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             reason != Trouble.NoAnswer && reason != Trouble.UnknownName -> reason
             model.network() == Model.Net.None -> Trouble.NoNetwork
             local && model.network() == Model.Net.Mobile -> Trouble.Away
-            local && !model.localAllowed -> Trouble.Blocked
+            needsLocalAccess(url) && !model.localAllowed -> Trouble.Blocked
             else -> reason
         }
         if (trouble == Trouble.Untrusted || trouble == Trouble.Insecure || trouble == Trouble.Crashed) return

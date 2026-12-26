@@ -140,7 +140,7 @@ class MainActivity : ComponentActivity() {
 
     private fun open(tile: Tile, dark: Boolean) {
         if (page != null) return
-        if (!model.localAllowed && isLocalHost(hostOf(tile.url).orEmpty())) allowLocal()
+        if (!model.localAllowed && needsLocalAccess(tile.url)) allowLocal()
         page = PageView(this, model, tile, dark).also {
             it.onPickFiles = { params, done ->
                 fileCallback?.onReceiveValue(null)

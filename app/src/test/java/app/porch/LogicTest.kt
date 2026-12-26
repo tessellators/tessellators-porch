@@ -23,6 +23,11 @@ class LogicTest {
         assertEquals("ha.local", hostOf("http://ha.local/d?x={a}|b"))
     }
 
+    @Test fun localAccess() {
+        listOf("http://192.168.0.20:8123", "http://nas", "https://127.example.lan").forEach { assertTrue(it, needsLocalAccess(it)) }
+        listOf("http://127.0.0.1:8080", "http://localhost:3000", "http://[::1]", "https://www.example.com").forEach { assertFalse(it, needsLocalAccess(it)) }
+    }
+
     @Test fun shortNames() {
         assertEquals(".20:8123", shortHost("http://192.168.0.20:8123"))
         assertEquals("nas:5000", shortHost("http://nas.local:5000/x"))

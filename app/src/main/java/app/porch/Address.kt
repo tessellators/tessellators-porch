@@ -40,6 +40,12 @@ fun isLocalHost(host: String): Boolean {
     return '.' !in h || h == "fritz.box" || localSuffixes.any { h.endsWith(it) }
 }
 
+/** Android asks before an app reaches other devices at home. The phone itself is not one of them. */
+fun needsLocalAccess(url: String): Boolean {
+    val host = hostOf(url).orEmpty()
+    return isLocalHost(host) && host != "localhost" && host != "::1" && !(host.startsWith("127.") && host.split('.').size == 4)
+}
+
 /** The address without scheme and path: "192.168.0.20:8123". */
 fun hostAndPort(url: String): String {
     val host = hostOf(url) ?: return url

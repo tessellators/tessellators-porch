@@ -69,7 +69,7 @@ class PagesTest {
     private fun until(what: String, seconds: Int = 30, done: () -> Boolean) {
         val end = SystemClock.elapsedRealtime() + seconds * 1000
         while (!done()) {
-            if (SystemClock.elapsedRealtime() > end) { shot("failed"); throw AssertionError("Waited $seconds s for: $what") }
+            if (SystemClock.elapsedRealtime() > end) { shot("failed-" + what.replace(' ', '-')); throw AssertionError("Waited $seconds s for: $what") }
             SystemClock.sleep(100)
         }
     }
@@ -121,13 +121,15 @@ class PagesTest {
         until("the menu") { tap(text(R.string.page_controls)) }
         until("the desktop switch") { tap(text(R.string.desktop_site)) }
         until("the desktop page") { js("matchMedia('(min-width: 769px)').matches") == "true" }
+        // The whole width is in view, not a corner of it.
+        until("the zoom") { (js("visualViewport.width").toDoubleOrNull() ?: 0.0) > 900 }
         shot("page-desktop")
         val agent = agents.poll(10, TimeUnit.SECONDS).orEmpty()
         assertFalse(agent, "Mobile" in agent || "Android" in agent)
         assertTrue(ui { model.tiles.single().desktop })
         until("the menu") { tap(text(R.string.page_controls)) }
         until("the mobile switch") { tap(text(R.string.mobile_site)) }
-        until("the mobile page") { js("matchMedia('(min-width: 769px)').matches") == "false" }
+        until("the mobile page") { js("matchMedia('(min-width: 769px)').matches") == "false" && (js("visualViewport.width").toDoubleOrNull() ?: 999.0) < 600 }
     }
 
     @Test fun remembersASignIn() {

@@ -4,6 +4,13 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+## [0.2.1-beta] - 2026-12-26
+
+### Fixed
+
+- Switching to the desktop site shows the whole width of the page.
+- Pages on the phone itself no longer ask for access to the local network.
+
 ## [0.2.0-beta] - 2026-12-26
 
 First version under the name Tessellators Porch. It installs over Porch 1.1 and keeps its pages and sign-ins.
