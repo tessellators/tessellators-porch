@@ -60,6 +60,8 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
 
     private val store = model.store
     private val scope: CoroutineScope = MainScope()
+    // The refresh layout only ever sizes the first child it saw, so WebViews come and go inside this one.
+    private val holder = FrameLayout(activity).also(::addView)
     private var web: WebView? = null
     private var loading: Job? = null
     private var failedUrl: String? = null
@@ -124,7 +126,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         w.webViewClient = Client()
         w.webChromeClient = Chrome()
         w.setDownloadListener { url, agent, disposition, mime, _ -> download(url, agent, disposition, mime) }
-        addView(w, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        holder.addView(w, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
     // Desktop or mobile
@@ -150,7 +152,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         model.setDesktop(tile)
         shown = false
         // A reload keeps the zoom of the other view, which would show only a corner of the desktop page.
-        web?.let { removeView(it); it.destroy() }
+        web?.let { holder.removeView(it); it.destroy() }
         createWeb()
         load(address)
     }
@@ -261,7 +263,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         scope.cancel()
         CookieManager.getInstance().flush()
         certAsks.values.flatten().forEach { it.cancel() }
-        web?.let { removeView(it); it.destroy() }
+        web?.let { holder.removeView(it); it.destroy() }
         web = null
     }
 
@@ -394,11 +396,10 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            val url = view.url ?: tile.url
-            removeView(view)
+            holder.removeView(view)
             view.destroy()
             web = null
-            fail(url, Trouble.Crashed)
+            fail(address, Trouble.Crashed)
             return true
         }
     }
