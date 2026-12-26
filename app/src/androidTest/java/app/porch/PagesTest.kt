@@ -51,6 +51,8 @@ class PagesTest {
     }
 
     @Before fun start() {
+        // Android's one-time notice about full screen would cover the app on a new device.
+        shell("settings put secure immersive_mode_confirmations confirmed")
         thread(isDaemon = true) { runCatching { while (true) server.accept().let { s -> thread(isDaemon = true) { runCatching { serve(s) } } } } }
         activity = instrumentation.startActivitySync(
             instrumentation.targetContext.packageManager.getLaunchIntentForPackage(instrumentation.targetContext.packageName)!!,

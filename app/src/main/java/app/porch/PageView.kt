@@ -113,6 +113,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             loadWithOverviewMode = true
             builtInZoomControls = true
             displayZoomControls = false
+            safeBrowsingEnabled = false
         }
         // Home dashboards embed each other. Elsewhere, cookies of third parties are mostly tracking.
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, isLocalHost(hostOf(tile.url).orEmpty()))

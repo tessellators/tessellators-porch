@@ -14,7 +14,7 @@
         android:networkSecurityConfig="@xml/network"
         android:supportsRtl="true"
         android:theme="@style/Theme.Porch">
-        <!-- The WebView sends neither usage statistics nor visited addresses to Google. -->
+        <!-- Asks the WebView to send neither usage statistics nor visited addresses to Google. -->
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
         <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
         <!-- A library would ask Google Play services for an emoji font at every start. The phone has its own. -->

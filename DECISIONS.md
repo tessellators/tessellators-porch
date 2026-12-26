@@ -22,5 +22,5 @@ One line per non-obvious choice. Newest at the bottom.
 - Password fields use the text field with a visual transformation, which Compose marks as deprecated, until its successor has a settled look in Material.
 - Emulator tests are started by hand or run on a developer's machine: a private repository pays for every minute (`DEV-27`).
 - The releases up to 0.2.1-beta were built and signed on a developer's machine (`DEV-30`), before the release workflow had its signing key. 0.1.0 and 0.1.1 are the former 1.0 and 1.1, renamed so that the numbers rise. Their code came before this repository.
-- Google Safe Browsing and the WebView's usage statistics are off: nothing about the pages someone opens may leave the phone except to the pages themselves. The price is no warning about dangerous sites, so addresses come only from the user.
+- Google Safe Browsing and the WebView's usage statistics are off, because nobody but the pages themselves should learn which pages someone opens. The WebView is part of the phone and still contacts Google for its own settings and fonts, which an app cannot stop. The price is no warning about dangerous sites, so addresses come only from the user.
 - Addresses are saved unencrypted in the app's private storage. If the hardware key were ever lost, encrypted ones would be gone, and a sign-in in front of an address is cut off before saving.

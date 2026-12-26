@@ -24,7 +24,7 @@ The app connects only to the pages you add and to what these pages load or link 
 - It opens the page. From there on, the site sees what any browser sends, and its privacy policy applies.
 - It hands a remembered sign-in only to the same address it was saved for.
 
-Nothing goes to Google through the app's web view: usage statistics and Safe Browsing, which checks visited addresses, are switched off. This means that Porch does not warn about dangerous sites.
+Pages are shown by Android System WebView, a part of the phone that Google maintains. Porch switches off its usage statistics and Safe Browsing, which checks visited addresses with Google. This means that Porch does not warn about dangerous sites. As in every app that shows web pages, the WebView still talks to Google Play services on the phone, and may fetch its own settings and fonts from Google. Porch passes nothing to it but the page to open.
 
 "Open in browser", links to other apps and downloads are handed to the browser, app or download service of your phone. If you use a password manager, Android shows it the address of the open page, as in any browser.
 

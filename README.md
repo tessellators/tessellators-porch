@@ -40,7 +40,7 @@ Type an address, and Porch finds the icon and the name. A tile glows in its site
 ## Private by design
 
 - **Nothing is collected or shared.** No accounts, ads, analytics or crash reports, and no server behind the app.
-- **It talks only to the pages you add**, and to what these pages load. Usage statistics and address checks of Android's web view are off.
+- **It talks only to the pages you add**, and to what these pages load. Android's own web view shows them, with its usage statistics and address checks by Google switched off.
 - **Remembered passwords are encrypted** with a key in the phone's secure hardware. The PIN is stored only as a check value.
 - **Nothing leaves in a backup.** Android's cloud backup and device transfer are off.
 - **Unencrypted pages open only at home** or over your VPN.

@@ -8,7 +8,7 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 
 ### Security
 
-- Android's web view no longer sends usage statistics or checks of visited addresses to Google.
+- Usage statistics and address checks by Google are switched off in Android's web view.
 - The app no longer asks Google Play services for an emoji font.
 - A name and password typed in front of an address are removed before the page is saved, because addresses are not encrypted.
 - Messages that pages write for developers stay out of the phone's log.
