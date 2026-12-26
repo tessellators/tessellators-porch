@@ -4,9 +4,13 @@ name: Release
 # draft and publishes it. If the release already exists, because it was made on GitHub's "New release"
 # page, the files are added to it. A file of a published release is never replaced.
 
+#
+# Started by hand, it is a trial: everything up to the signed APK, and no release.
+
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,6 +27,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Check tag matches porch.version
+        if: github.ref_type == 'tag'
         run: |
           VERSION=$(grep '^porch.version=' gradle.properties | cut -d= -f2)
           if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
@@ -81,7 +86,7 @@ jobs:
           "${TOOLS}apksigner" verify --print-certs "$APK" | tee certs.txt
           FOUND=$(grep -oE 'certificate SHA-256 digest: [0-9a-f]{64}' certs.txt | cut -d' ' -f4 | sort -u)
           if [ "$FOUND" != "$CERTIFICATE" ]; then echo "Signed with another certificate"; exit 1; fi
-          VERSION=${GITHUB_REF_NAME#v}
+          VERSION=$(grep '^porch.version=' gradle.properties | cut -d= -f2)
           "${TOOLS}aapt2" dump badging "$APK" > badging.txt
           head -1 badging.txt
           grep -qF "package: name='app.porch' " badging.txt
@@ -99,6 +104,7 @@ jobs:
 
   upload:
     needs: build
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

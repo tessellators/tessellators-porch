@@ -24,7 +24,8 @@ Read PRINCIPLES.md there before designing a feature, then only the file the task
 
 1. Raise `porch.version` in `gradle.properties` and complete `CHANGELOG.md`. Versions end in `-beta`. Fixes bump PATCH.
 2. Once CI on `main` is green, push the tag `v<version>`. The release workflow makes a **draft** with the signed APK and its checksum.
-3. A person checks the draft and publishes it. Never replace a file in a published release.
+3. To test the signing without a release, start the "Release" workflow by hand.
+4. A person checks the draft and publishes it. Never replace a file in a published release.
 
 The signing key never enters the repository. CI reads `PORCH_KEYSTORE_BASE64`, `PORCH_KEYSTORE_PASSWORD`, `PORCH_KEY_ALIAS` and `PORCH_KEY_PASSWORD` from its secrets. A local signed build reads the same names, with `PORCH_KEYSTORE_FILE` as a path, from environment variables or `local.properties`.
 
