@@ -13,7 +13,15 @@ fun normalizeUrl(input: String): String? {
         isLocalHost(hostOf("http://$text") ?: return null) -> "http://$text"
         else -> "https://$text"
     }
-    return full.takeIf { !hostOf(it).isNullOrEmpty() }
+    return withoutSignIn(full).takeIf { !hostOf(it).isNullOrEmpty() }
+}
+
+/** Without a name and password in front of the host, which would be saved and shown as plain text. */
+fun withoutSignIn(url: String): String {
+    val start = url.indexOf("://") + 3
+    val end = url.indexOfAny(charArrayOf('/', '?', '#'), start).let { if (it < 0) url.length else it }
+    val at = url.lastIndexOf('@', end - 1)
+    return if (at >= start) url.substring(0, start) + url.substring(at + 1) else url
 }
 
 /** The host of an address in lower case, without IPv6 brackets. */

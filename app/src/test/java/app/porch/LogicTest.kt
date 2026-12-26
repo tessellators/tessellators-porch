@@ -23,6 +23,13 @@ class LogicTest {
         assertEquals("ha.local", hostOf("http://ha.local/d?x={a}|b"))
     }
 
+    @Test fun signInsLeaveTheAddress() {
+        assertEquals("http://192.168.0.20:8123/a@b", normalizeUrl("http://sam:example@192.168.0.20:8123/a@b"))
+        assertEquals("http://nas/x", normalizeUrl("sam:example@nas/x"))
+        assertEquals("https://a.example.com/?q=x@y", normalizeUrl("https://a.example.com/?q=x@y"))
+        assertEquals("https://a.example.com", normalizeUrl("https://a.example.com"))
+    }
+
     @Test fun localAccess() {
         listOf("http://192.168.0.20:8123", "http://nas", "https://127.example.lan").forEach { assertTrue(it, needsLocalAccess(it)) }
         listOf("http://127.0.0.1:8080", "http://localhost:3000", "http://[::1]", "https://www.example.com").forEach { assertFalse(it, needsLocalAccess(it)) }

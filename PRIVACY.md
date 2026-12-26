@@ -1,0 +1,46 @@
+# Privacy policy of Tessellators Porch
+
+The app has no accounts, no ads, no analytics and no crash reports. Its makers receive nothing and run no server.
+
+## What stays on your phone
+
+The app keeps this in its private storage, where other apps cannot read it:
+
+- Your pages: name, address, icon, order and whether they open as desktop site.
+- Your settings.
+- Sign-ins you chose to remember, encrypted with a key that never leaves the phone's secure hardware.
+- Your PIN, if you set one, only as a check value made with such a key. The PIN itself is not stored.
+- Fingerprints of the certificates you trusted.
+- Cookies and page data of the sites you open, as in any browser. Android keeps them in the app's private storage, without extra encryption by the app.
+
+Android's cloud backup and device transfer are switched off for all of this.
+
+## What the app sends and to whom
+
+The app connects only to the pages you add and to what these pages load or link to:
+
+- It asks each page's server whether it is online, while the tiles are on screen.
+- It reads a page's title and icon from its site, or from where the site says its icon is.
+- It opens the page. From there on, the site sees what any browser sends, and its privacy policy applies.
+- It hands a remembered sign-in only to the same address it was saved for.
+
+Nothing goes to Google through the app's web view: usage statistics and Safe Browsing, which checks visited addresses, are switched off. This means that Porch does not warn about dangerous sites.
+
+"Open in browser", links to other apps and downloads are handed to the browser, app or download service of your phone. If you use a password manager, Android shows it the address of the open page, as in any browser.
+
+## Permissions
+
+- Internet access (`INTERNET`): to open your pages.
+- Network state (`ACCESS_NETWORK_STATE`): to say whether you are offline or away from home.
+- Local network (`ACCESS_LOCAL_NETWORK`): to reach devices at home. Android asks you first.
+
+## Delete your data
+
+- "Delete page" removes a page and its icon.
+- "Sign out everywhere" in the settings deletes remembered sign-ins, cookies and page data.
+- "Forget certificates" deletes the certificates you trusted.
+- Uninstalling the app, or "Clear storage" in Android's settings, deletes everything.
+
+## Changes to this policy
+
+Changes are made in this file. The [history of this file](https://github.com/tessellators/tessellators-porch/commits/main/PRIVACY.md) shows every earlier version.

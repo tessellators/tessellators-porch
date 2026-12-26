@@ -415,6 +415,9 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
     ) { runCatching { barColor = Color.parseColor(it.trim('"')) } }
 
     private inner class Chrome : WebChromeClient() {
+        /** Pages may log anything, so it stays out of the phone's log. */
+        override fun onConsoleMessage(message: android.webkit.ConsoleMessage) = true
+
         override fun onProgressChanged(view: WebView, value: Int) { progress = value / 100f }
 
         private fun says(url: String) = str(R.string.page_says, hostAndPort(url))

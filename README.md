@@ -1,21 +1,60 @@
+<div align="center">
+
+<img src="docs/mark.webp" width="96" alt="">
+
 # Tessellators Porch
 
-The front of your home lab on Android: every local dashboard and online service one tap away, full screen and signed in.
+**The front of your home lab.** Every dashboard and service one tap away: full screen, signed in and private.
 
-**Beta** for Android 13 and newer. Expect rough edges.
+[**Download**](https://github.com/tessellators/tessellators-porch/releases) · [Install](#install) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
+
+<img src="docs/hero.webp" alt="Three phones: pages as coloured tiles in the dark theme, the same pages as a list in the light theme, and large tiles.">
+
+</div>
+
+**Beta** for Android 13 and newer. The app works day to day, but it is new. Expect rough edges and [say what you notice](https://github.com/tessellators/tessellators-porch/issues).
 
 > [!IMPORTANT]
 > **Built with agentic AI. No guarantee.** Agentic AI was used to build this project, including code, tests and documents. It can contain errors and security problems that nobody has noticed yet. Review and verify the code yourself before you rely on it. See [Disclaimer](#disclaimer).
 
-## What it does
+## Tiles that know their site
 
-- Shows your pages as tiles in five sizes or as a list, from the top or the bottom. Hold and drag to sort, hold to edit.
-- Finds the icon and name of a site from its address, and shows which sites are online.
-- Opens pages in full screen, as mobile or desktop site, remembered for each page.
-- Pulls to refresh, and opens a page by itself once its site is back.
-- Accepts a home server's own certificate after asking once, and only that one.
-- Remembers sign-ins, encrypted on the phone.
-- Locks with a PIN if you want, at once or up to an hour after you leave.
+Type an address, and Porch finds the icon and the name. A tile glows in its site's own colour while the site answers, and turns grey when it doesn't. Hold and drag to sort, hold to edit.
+
+- Five tile sizes or a list, from the top or the bottom of the screen
+- Light and dark theme
+- Home addresses and online services side by side
+
+## Pages without a browser around them
+
+- **Full screen**, with one slim handle for everything else
+- **Mobile or desktop site**, remembered for each page. Made for dashboards that hide half of themselves on a phone.
+- **Pull to refresh**, and a page opens by itself once its server is back
+- **Own certificates**, accepted after asking once, and only that one
+- **Sign-ins remembered**, encrypted on the phone
+
+<div align="center">
+<img src="docs/details.webp" alt="Three phones: the settings with a live preview of the tile size, the editor for a page, and the PIN screen.">
+</div>
+
+## Private by design
+
+- **Nothing is collected or shared.** No accounts, ads, analytics or crash reports, and no server behind the app.
+- **It talks only to the pages you add**, and to what these pages load. Usage statistics and address checks of Android's web view are off.
+- **Remembered passwords are encrypted** with a key in the phone's secure hardware. The PIN is stored only as a check value.
+- **Nothing leaves in a backup.** Android's cloud backup and device transfer are off.
+- **Unencrypted pages open only at home** or over your VPN.
+- **Optional app lock** with a PIN, at once or up to an hour after you leave.
+
+[PRIVACY.md](PRIVACY.md) has every detail, [SECURITY.md](SECURITY.md) the limits.
+
+## Install
+
+1. Open the [releases](https://github.com/tessellators/tessellators-porch/releases) on your phone and download the `.apk` file of the newest one.
+2. Open the file. Android asks once whether your browser or file manager may install apps. Allow it.
+3. Tap **+** and type the address of your first page. For pages at home, Android asks for access to devices nearby. Allow it.
+
+New versions install over the old one and keep your pages.
 
 ## Password managers
 
@@ -34,12 +73,6 @@ Porch tells your password manager which site is open. Many managers still offer 
 
 This cannot work for local addresses such as `192.168.0.10`. For these, let Porch remember the sign-in when it asks.
 
-## Privacy and security
-
-- No accounts, ads, analytics or crash reports. The app talks only to the sites you add.
-- Unencrypted pages open only from your own network or VPN.
-- Nothing is part of Android's backup.
-
 ## Build
 
 You need JDK 21 and the Android SDK with platform 37.2.
@@ -54,7 +87,9 @@ You need JDK 21 and the Android SDK with platform 37.2.
 
 ## Licence
 
-[Apache License 2.0](LICENSE). Third-party components keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[Apache License 2.0](LICENSE). See [NOTICE](NOTICE). Third-party components keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+The pictures show invented addresses. Names and logos of the services in them belong to their owners, who have no connection to this project.
 
 ## Disclaimer
 
