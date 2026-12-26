@@ -1,0 +1,175 @@
+package app.porch
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.Mac
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/** One page. [desktop] asks its site for the version for computers. */
+data class Tile(val id: String, val name: String, val url: String, val desktop: Boolean = false)
+
+enum class AppTheme { System, Light, Dark }
+
+/** Five steps around Medium, which fits 20 tiles on one screen. */
+enum class TileSize(val columns: Int, val icon: Int, val showName: Boolean, val showHost: Boolean) {
+    Smallest(6, 40, false, false),
+    Small(5, 40, true, false),
+    Medium(4, 44, true, true),
+    Large(3, 64, true, true),
+    Largest(2, 88, true, true),
+}
+
+/** How long Porch may stay in the background before it locks. */
+val lockChoices = listOf(0, 1, 5, 15, 60)
+
+/** Everything the app remembers. It all stays in the app's private storage on the phone. */
+class Store(context: Context) {
+    private val prefs = context.getSharedPreferences("porch", Context.MODE_PRIVATE)
+    private val iconDir = File(context.filesDir, "icons").apply { mkdirs() }
+
+    var tiles: List<Tile>
+        get() = JSONArray(prefs.getString("tiles", "[]")).let { a ->
+            (0 until a.length()).map { i ->
+                a.getJSONObject(i).run { Tile(getString("id"), getString("name"), getString("url"), optBoolean("desktop")) }
+            }
+        }
+        set(value) {
+            val a = JSONArray()
+            value.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("desktop", it.desktop)) }
+            prefs.edit().putString("tiles", a.toString()).apply()
+        }
+
+    var fullScreen: Boolean
+        get() = prefs.getBoolean("fullScreen", true)
+        set(v) = prefs.edit().putBoolean("fullScreen", v).apply()
+
+    /** Vertical position of the edge handle, as a fraction of the screen height. */
+    var handleY: Float
+        get() = prefs.getFloat("handleY", 0.62f)
+        set(v) = prefs.edit().putFloat("handleY", v).apply()
+
+    var theme: AppTheme
+        get() = pick("theme", AppTheme.System)
+        set(v) = prefs.edit().putString("theme", v.name).apply()
+
+    var tileSize: TileSize
+        get() = pick("tileSize", TileSize.Medium)
+        set(v) = prefs.edit().putString("tileSize", v.name).apply()
+
+    var asList: Boolean
+        get() = prefs.getBoolean("asList", false)
+        set(v) = prefs.edit().putBoolean("asList", v).apply()
+
+    var fromTop: Boolean
+        get() = prefs.getBoolean("fromTop", false)
+        set(v) = prefs.edit().putBoolean("fromTop", v).apply()
+
+    private inline fun <reified T : Enum<T>> pick(key: String, default: T): T =
+        prefs.getString(key, null)?.let { name -> enumValues<T>().firstOrNull { it.name == name } } ?: default
+
+    fun iconFile(tileId: String) = File(iconDir, "$tileId.png")
+
+    // PIN. Only an HMAC made with a hardware-held key is stored, so the PIN can't be guessed off the device.
+
+    val pinLength get() = prefs.getInt("pinLength", 0)
+
+    /** On as long as there is a PIN. The first version had a lock that nobody chose, so its PIN doesn't count. */
+    val lockOn get() = prefs.contains("pin") && prefs.contains("lockAfter")
+
+    /** Minutes, one of [lockChoices]. */
+    var lockAfter: Int
+        get() = prefs.getInt("lockAfter", 0)
+        set(v) = prefs.edit().putInt("lockAfter", v).apply()
+
+    fun removePin() = prefs.edit()
+        .remove("pin").remove("pinSalt").remove("pinLength").remove("pinFails").remove("pinWait").remove("lockAfter").apply()
+
+    fun setPin(pin: String) {
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        prefs.edit()
+            .putString("pinSalt", b64(salt)).putString("pin", b64(pinMac(salt, pin)))
+            .putInt("pinLength", pin.length).putInt("pinFails", 0).putLong("pinWait", 0)
+            .putInt("lockAfter", lockAfter).commit()
+    }
+
+    fun checkPin(pin: String): Boolean {
+        val ok = MessageDigest.isEqual(pinMac(unb64(prefs.getString("pinSalt", "")!!), pin), unb64(prefs.getString("pin", "")!!))
+        val fails = if (ok) 0 else prefs.getInt("pinFails", 0) + 1
+        prefs.edit().putInt("pinFails", fails)
+            .putLong("pinWait", if (fails >= 5) System.currentTimeMillis() + pinDelay(fails) else 0).commit()
+        return ok
+    }
+
+    val pinWaitMs get() = (prefs.getLong("pinWait", 0) - System.currentTimeMillis()).coerceIn(0, pinDelay(99))
+
+    private fun pinMac(salt: ByteArray, pin: String) = Mac.getInstance("HmacSHA256").run {
+        init(key("porch-pin", KeyProperties.KEY_ALGORITHM_HMAC_SHA256, KeyProperties.PURPOSE_SIGN))
+        update(salt)
+        doFinal(pin.toByteArray())
+    }
+
+    // Certificates the user accepted, by "host:port".
+
+    fun trustedCert(hostPort: String): String? = prefs.getString("cert|$hostPort", null)
+    fun trustCert(hostPort: String, fingerprint: String) = prefs.edit().putString("cert|$hostPort", fingerprint).apply()
+    fun forgetCerts() = removeAll("cert|")
+
+    // Sign-ins, encrypted. The key is a page origin or an HTTP auth realm.
+
+    fun login(key: String): Pair<String, String>? = prefs.getString("login|$key", null)?.let {
+        runCatching { JSONArray(decrypt(it)).run { getString(0) to getString(1) } }.getOrNull()
+    }
+    fun saveLogin(key: String, user: String, password: String) =
+        prefs.edit().putString("login|$key", encrypt(JSONArray().put(user).put(password).toString())).apply()
+    fun forgetLogins() = removeAll("login|")
+
+    private fun removeAll(prefix: String) = prefs.edit().run {
+        prefs.all.keys.filter { it.startsWith(prefix) }.forEach(::remove)
+        apply()
+    }
+
+    private fun aes() = key("porch-logins", KeyProperties.KEY_ALGORITHM_AES, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+
+    private fun encrypt(text: String): String = Cipher.getInstance("AES/GCM/NoPadding").run {
+        init(Cipher.ENCRYPT_MODE, aes())
+        b64(iv + doFinal(text.toByteArray()))
+    }
+
+    private fun decrypt(text: String): String = Cipher.getInstance("AES/GCM/NoPadding").run {
+        val raw = unb64(text)
+        init(Cipher.DECRYPT_MODE, aes(), GCMParameterSpec(128, raw, 0, 12))
+        String(doFinal(raw, 12, raw.size - 12))
+    }
+
+    private fun key(alias: String, algorithm: String, purposes: Int): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(alias, null) as? SecretKey)?.let { return it }
+        val spec = KeyGenParameterSpec.Builder(alias, purposes).apply {
+            if (algorithm == KeyProperties.KEY_ALGORITHM_AES) {
+                setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            }
+        }.build()
+        return KeyGenerator.getInstance(algorithm, "AndroidKeyStore").run { init(spec); generateKey() }
+    }
+
+    private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.NO_WRAP)
+    private fun unb64(s: String) = Base64.decode(s, Base64.NO_WRAP)
+}
+
+/** Whether coming back after [awayMs] asks for the PIN. */
+fun locksAfter(awayMs: Long, minutes: Int): Boolean = awayMs < 0 || awayMs >= minutes * 60_000L
+
+/** Five free tries, then 30 s, doubling up to 15 minutes. */
+fun pinDelay(fails: Int): Long = (30_000L shl (fails - 5).coerceIn(0, 5)).coerceAtMost(900_000L)

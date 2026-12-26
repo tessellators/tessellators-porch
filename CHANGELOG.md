@@ -1,0 +1,26 @@
+# Changelog
+
+Changes that users notice. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.2.0-beta] - 2026-12-26
+
+First version under the name Tessellators Porch. It installs over Porch 1.1 and keeps its pages and sign-ins.
+
+### Added
+
+- Desktop or mobile site, for each page.
+- Five tile sizes, a list view with name and address, and tiles that start at the top or the bottom.
+- Light and dark theme.
+- A lock timer: at once, or after 1, 5, 15 or 60 minutes.
+- "Undo" after deleting a page.
+- Licences of everything in the app.
+
+### Changed
+
+- New name, icon and look, shared with the other Tessellators apps.
+- The app lock is off until you set a PIN. The PIN of earlier versions no longer applies.
+- Online sites open inside the app instead of the browser. Unencrypted pages open only from your own network.
+- The page menu names its actions and shows the address.
+- Settings have their own page.

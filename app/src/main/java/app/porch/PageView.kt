@@ -1,0 +1,451 @@
+package app.porch
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.DownloadManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import android.net.http.SslError
+import android.os.Environment
+import android.os.SystemClock
+import android.view.ContextThemeWrapper
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.ScriptHandler
+import androidx.webkit.UserAgentMetadata
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+/** Why a page isn't showing. */
+enum class Trouble { NoNetwork, Away, Blocked, NoAnswer, UnknownName, Untrusted, Insecure, Crashed }
+
+/** One open page: a WebView, its pull-to-refresh frame and what the UI needs to know about it. */
+@SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
+class PageView(private val activity: Activity, private val model: Model, tile: Tile, private val dark: Boolean) : SwipeRefreshLayout(activity) {
+    var tile by mutableStateOf(tile)
+        private set
+    /** The address on screen, for the page controls. */
+    var address by mutableStateOf(tile.url)
+        private set
+    var progress by mutableFloatStateOf(0f)
+    var trouble by mutableStateOf<Trouble?>(null)
+    var shown by mutableStateOf(false)
+    var barColor by mutableIntStateOf(activity.getColor(R.color.background))
+    var fullView by mutableStateOf<View?>(null)
+    var onPickFiles: ((WebChromeClient.FileChooserParams, ValueCallback<Array<Uri>>) -> Unit)? = null
+
+    private val store = model.store
+    private val scope: CoroutineScope = MainScope()
+    private var web: WebView? = null
+    private var loading: Job? = null
+    private var failedUrl: String? = null
+    private var fullViewDone: WebChromeClient.CustomViewCallback? = null
+
+    // Pull to refresh starts only once the page says the touch began at the top.
+    private var pageAtTop = false
+    private var firstTouch = false
+
+    private var triedLogin: Triple<String, String, String>? = null
+    private val certAsks = mutableMapOf<String, MutableList<SslErrorHandler>>()
+
+    init {
+        val colors = if (dark) DarkColors else LightColors
+        setColorSchemeColors(colors.primary.toArgb())
+        setProgressBackgroundColorSchemeColor(colors.surfaceContainerHigh.toArgb())
+        setOnChildScrollUpCallback { _, _ -> if (firstTouch) (web?.scrollY ?: 0) > 0 else !pageAtTop }
+        setOnRefreshListener { reload() }
+        // The app already makes room for bars and keyboard, so the page only learns about the camera cutout.
+        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+            if (!model.fullScreen) WindowInsetsCompat.CONSUMED
+            else WindowInsetsCompat.Builder(insets)
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.NONE).build()
+        }
+        createWeb()
+        load(tile.url)
+    }
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        firstTouch = ev.actionMasked == MotionEvent.ACTION_DOWN
+        if (firstTouch) pageAtTop = false
+        return super.onInterceptTouchEvent(ev)
+    }
+
+    private fun createWeb() {
+        // Pages that have a dark and a light look follow the theme of this context.
+        val w = WebView(ContextThemeWrapper(activity, if (dark) R.style.Page_Dark else R.style.Page_Light))
+        web = w
+        w.setBackgroundColor((if (dark) DarkColors else LightColors).background.toArgb())
+        w.overScrollMode = View.OVER_SCROLL_NEVER
+        w.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            builtInZoomControls = true
+            displayZoomControls = false
+        }
+        // Home dashboards embed each other. Elsewhere, cookies of third parties are mostly tracking.
+        CookieManager.getInstance().setAcceptThirdPartyCookies(w, isLocalHost(hostOf(tile.url).orEmpty()))
+        WebViewCompat.addWebMessageListener(w, "porchApp", setOf("*")) { _, message, origin, isMainFrame, reply ->
+            // Any page can send anything here.
+            val data = message.data?.takeIf { it.length < 4000 }?.let { runCatching { JSONObject(it) }.getOrNull() }
+            if (data != null) onPageMessage(data, origin.toString(), isMainFrame, reply)
+        }
+        WebViewCompat.addDocumentStartJavaScript(w, PAGE_SCRIPT, setOf("*"))
+        phoneAgent = w.settings.userAgentString
+        applyDesktop(w)
+        w.webViewClient = Client()
+        w.webChromeClient = Chrome()
+        w.setDownloadListener { url, agent, disposition, mime, _ -> download(url, agent, disposition, mime) }
+        addView(w, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    }
+
+    // Desktop or mobile
+
+    private var phoneAgent = ""
+    private var desktopScript: ScriptHandler? = null
+
+    private fun applyDesktop(w: WebView) {
+        desktopScript?.remove()
+        desktopScript = if (tile.desktop) WebViewCompat.addDocumentStartJavaScript(w, DESKTOP_SCRIPT, setOf("*")) else null
+        w.settings.userAgentString = if (tile.desktop) desktopAgent(phoneAgent) else null
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+            val phone = WebSettingsCompat.getUserAgentMetadata(w.settings)
+            WebSettingsCompat.setUserAgentMetadata(
+                w.settings,
+                UserAgentMetadata.Builder(phone).setMobile(!tile.desktop).setPlatform(if (tile.desktop) "Linux" else "Android").build(),
+            )
+        }
+    }
+
+    fun toggleDesktop() {
+        tile = tile.copy(desktop = !tile.desktop)
+        model.setDesktop(tile)
+        web?.let(::applyDesktop)
+        shown = false
+        reload()
+    }
+
+    // Loading and trouble
+
+    /** Opens [url], over HTTPS if it is a plain address outside the home network. */
+    private fun load(url: String) {
+        begin(url)
+        if (!isPlainHttp(url) || isLocalHost(hostOf(url).orEmpty())) { web?.loadUrl(url); return }
+        scope.launch {
+            val safe = safeUrl(url)
+            if (safe != url) {
+                // A site that sends its HTTPS visitors back to HTTP would go round in circles.
+                val now = SystemClock.elapsedRealtime()
+                if (upgraded == safe && now - upgradedAt < 5000) { fail(url, Trouble.Insecure); return@launch }
+                upgraded = safe
+                upgradedAt = now
+                begin(safe)
+            } else plainHosts += hostOf(url).orEmpty()
+            web?.loadUrl(safe)
+        }
+    }
+
+    private var upgraded = ""
+    private var upgradedAt = 0L
+    /** Names outside the usual local ones that turned out to be at home. */
+    private val plainHosts = mutableSetOf<String>()
+
+    fun reload() {
+        val w = web
+        if (w == null) { createWeb(); load(failedUrl ?: tile.url); return }
+        val url = failedUrl
+        if (url != null) load(url) else { begin(w.url ?: tile.url); w.reload() }
+    }
+
+    private fun begin(url: String) {
+        trouble = null
+        failedUrl = null
+        var committed = false
+        onCommit = { committed = true }
+        loading?.cancel()
+        // The WebView can hang for minutes on a silent address. This finds out in seconds.
+        loading = scope.launch {
+            if (!answers(url, 5000)) {
+                delay(1500)
+                if (!committed && trouble == null) { web?.stopLoading(); fail(url, Trouble.NoAnswer) }
+            }
+        }
+    }
+
+    private var onCommit: () -> Unit = {}
+
+    private fun fail(url: String, reason: Trouble) {
+        loading?.cancel()
+        isRefreshing = false
+        model.refreshNetwork()
+        failedUrl = url
+        val local = isLocalHost(hostOf(url).orEmpty())
+        trouble = when {
+            reason != Trouble.NoAnswer && reason != Trouble.UnknownName -> reason
+            model.network() == Model.Net.None -> Trouble.NoNetwork
+            local && model.network() == Model.Net.Mobile -> Trouble.Away
+            local && !model.localAllowed -> Trouble.Blocked
+            else -> reason
+        }
+        if (trouble == Trouble.Untrusted || trouble == Trouble.Insecure || trouble == Trouble.Crashed) return
+        // Opens by itself as soon as the site is back.
+        loading = scope.launch {
+            while (true) {
+                delay(4000)
+                if (!model.locked && answers(url)) { load(url); break }
+            }
+        }
+    }
+
+    // Navigation
+
+    /** Goes back within the page. False if there is nowhere to go. */
+    fun back(): Boolean {
+        if (fullView != null) { leaveFullView(); return true }
+        val w = web ?: return false
+        if (trouble != null || !w.canGoBack()) return false
+        w.goBack()
+        return true
+    }
+
+    private fun leaveFullView() { fullView = null; fullViewDone?.onCustomViewHidden(); fullViewDone = null }
+
+    fun openInBrowser(url: Uri = Uri.parse(web?.url?.takeIf { it.startsWith("http") } ?: tile.url)) {
+        val view = Intent(Intent.ACTION_VIEW, url)
+        try {
+            // Always the default browser, never another app that claims the link.
+            activity.startActivity(Intent(view).apply {
+                selector = Intent(Intent.ACTION_VIEW, Uri.fromParts("http", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)
+            })
+        } catch (_: ActivityNotFoundException) {
+            runCatching { activity.startActivity(view) }.onFailure { model.say(activity.getString(R.string.no_browser)) }
+        }
+    }
+
+    fun setLocked(locked: Boolean) {
+        visibility = if (locked) View.INVISIBLE else View.VISIBLE
+        if (locked) web?.clearFocus()
+    }
+
+    fun destroy() {
+        scope.cancel()
+        CookieManager.getInstance().flush()
+        certAsks.values.flatten().forEach { it.cancel() }
+        web?.let { removeView(it); it.destroy() }
+        web = null
+    }
+
+    private fun download(url: String, agent: String, disposition: String?, mime: String?) {
+        if (!url.startsWith("http")) { model.say(activity.getString(R.string.download_unsupported)); return }
+        val name = URLUtil.guessFileName(url, disposition, mime)
+        val request = DownloadManager.Request(Uri.parse(url)).setMimeType(mime).setTitle(name)
+            .addRequestHeader("User-Agent", agent)
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+        CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
+        activity.getSystemService(DownloadManager::class.java).enqueue(request)
+        model.say(activity.getString(R.string.downloading, name))
+    }
+
+    // Sign-ins
+
+    private fun onPageMessage(m: JSONObject, origin: String, mainFrame: Boolean, reply: JavaScriptReplyProxy) {
+        if (m.optString("t") == "touch") { pageAtTop = m.optBoolean("top"); return }
+        // Passwords only ever go to, and come from, the page itself, and never over an open connection outside home.
+        if (!mainFrame || !(origin.startsWith("https://") || isLocalHost(hostOf(origin).orEmpty()) || hostOf(origin) in plainHosts)) return
+        when (m.optString("t")) {
+            "form" -> {
+                triedLogin = null // The form is back, so the last try failed.
+                store.login(origin)?.let { (user, pass) ->
+                    reply.postMessage(JSONObject().put("user", user).put("pass", pass).toString())
+                }
+            }
+            "tried" -> triedLogin = Triple(origin, m.optString("user"), m.optString("pass"))
+            "noform" -> {
+                val (at, user, pass) = triedLogin ?: return
+                triedLogin = null
+                if (at != origin || store.login(at) == user to pass) return
+                model.asks += Ask(
+                    str(R.string.remember_title), str(R.string.remember_body, hostAndPort(at)), str(R.string.remember), str(R.string.not_now),
+                ) { yes, _ -> if (yes) store.saveLogin(at, user, pass) }
+            }
+        }
+    }
+
+    private fun str(id: Int, vararg args: Any) = activity.getString(id, *args)
+
+    private inner class Client : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val url = request.url
+            if (!request.isForMainFrame) return false
+            if (url.scheme == "http" || url.scheme == "https") {
+                val host = hostOf(url.toString()).orEmpty()
+                if (url.scheme == "https" || isLocalHost(host) || host in plainHosts) return false
+                load(url.toString())
+                return true
+            }
+            if (url.scheme in setOf("about", "blob", "data", "javascript")) return false
+            if (request.hasGesture() && url.scheme != "intent" && url.scheme != "file" && url.scheme != "content") {
+                runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE)) }
+                    .onFailure { model.say(str(R.string.no_app_for_link)) }
+            }
+            return true
+        }
+
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { progress = 0.05f }
+
+        override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) { if (url.startsWith("http")) address = url }
+
+        override fun onPageCommitVisible(view: WebView, url: String) {
+            onCommit()
+            isRefreshing = false
+            if (trouble == null) shown = true
+            readBarColor(view)
+        }
+
+        override fun onPageFinished(view: WebView, url: String) {
+            isRefreshing = false
+            CookieManager.getInstance().flush()
+            if (trouble != null) return
+            onCommit()
+            shown = true
+            readBarColor(view)
+            if (model.icons[tile.id] == null) model.fetchIcon(tile)
+            scope.launch { delay(1500); readBarColor(view) }
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (!request.isForMainFrame || trouble != null) return
+            val reason = when (error.errorCode) {
+                ERROR_HOST_LOOKUP -> Trouble.UnknownName
+                ERROR_FAILED_SSL_HANDSHAKE -> Trouble.Untrusted
+                else -> Trouble.NoAnswer
+            }
+            fail(request.url.toString(), reason)
+        }
+
+        override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+            val cert = error.certificate.x509Certificate
+            val host = hostOf(error.url)
+            if (cert == null || host == null || !model.isOwn(error.url)) { handler.cancel(); return }
+            val key = "$host:${portOf(error.url)}"
+            val print = fingerprint(cert)
+            val trusted = store.trustedCert(key)
+            if (trusted == print) { handler.proceed(); return }
+            certAsks["$key|$print"]?.let { it += handler; return }
+            certAsks["$key|$print"] = mutableListOf(handler)
+            val url = error.url
+            model.asks += Ask(
+                str(if (trusted == null) R.string.trust_title else R.string.trust_changed_title, host),
+                str(if (trusted == null) R.string.trust_body else R.string.trust_changed_body),
+                str(R.string.trust), str(R.string.dont_trust),
+                detail = str(
+                    R.string.certificate_details, cert.issuerX500Principal.name.take(80),
+                    java.text.DateFormat.getDateInstance().format(cert.notAfter), print,
+                ),
+            ) { yes, _ ->
+                val waiting = certAsks.remove("$key|$print").orEmpty()
+                if (yes) { store.trustCert(key, print); waiting.forEach { it.proceed() } }
+                else { waiting.forEach { it.cancel() }; if (!shown) fail(url, Trouble.Untrusted) }
+            }
+        }
+
+        override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
+            val key = "auth|$host|$realm"
+            val saved = store.login(key)
+            if (saved != null && handler.useHttpAuthUsernamePassword()) { handler.proceed(saved.first, saved.second); return }
+            loading?.cancel()
+            model.asks += Ask(
+                str(R.string.sign_in_title, host), str(R.string.sign_in_body), str(R.string.sign_in), str(R.string.cancel),
+                fields = listOf(Ask.Field(str(R.string.username), saved?.first.orEmpty()), Ask.Field(str(R.string.password), secret = true)),
+            ) { yes, (user, pass) ->
+                if (yes) { store.saveLogin(key, user, pass); handler.proceed(user, pass) } else handler.cancel()
+            }
+        }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            val url = view.url ?: tile.url
+            removeView(view)
+            view.destroy()
+            web = null
+            fail(url, Trouble.Crashed)
+            return true
+        }
+    }
+
+    private fun readBarColor(view: WebView) = view.evaluateJavascript(
+        """(() => { const c = document.createElement('canvas').getContext('2d');
+        const m = document.querySelector('meta[name=theme-color]')?.content;
+        const seen = s => s && s !== 'transparent' && s !== 'rgba(0, 0, 0, 0)';
+        const b = document.body && getComputedStyle(document.body).backgroundColor;
+        const h = getComputedStyle(document.documentElement).backgroundColor;
+        c.fillStyle = '#ffffff'; c.fillStyle = m || (seen(b) ? b : seen(h) ? h : '#ffffff'); return c.fillStyle; })()""",
+    ) { runCatching { barColor = Color.parseColor(it.trim('"')) } }
+
+    private inner class Chrome : WebChromeClient() {
+        override fun onProgressChanged(view: WebView, value: Int) { progress = value / 100f }
+
+        private fun says(url: String) = str(R.string.page_says, hostAndPort(url))
+
+        override fun onShowCustomView(view: View, callback: CustomViewCallback) { fullView = view; fullViewDone = callback }
+        override fun onHideCustomView() { fullView = null; fullViewDone = null }
+
+        override fun onShowFileChooser(view: WebView, done: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+            val pick = onPickFiles ?: return false
+            pick(params, done)
+            return true
+        }
+
+        override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult): Boolean {
+            model.asks += Ask(says(url), message.take(1000), str(R.string.close), null) { _, _ -> result.confirm() }
+            return true
+        }
+
+        override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult): Boolean {
+            model.asks += Ask(says(url), message.take(1000), str(R.string.page_agree), str(R.string.cancel)) { yes, _ -> if (yes) result.confirm() else result.cancel() }
+            return true
+        }
+
+        override fun onJsPrompt(view: WebView, url: String, message: String, value: String?, result: JsPromptResult): Boolean {
+            model.asks += Ask(says(url), message.take(1000), str(R.string.page_agree), str(R.string.cancel), fields = listOf(Ask.Field(str(R.string.answer), value.orEmpty()))) { yes, v ->
+                if (yes) result.confirm(v[0]) else result.cancel()
+            }
+            return true
+        }
+
+        override fun onJsBeforeUnload(view: WebView, url: String, message: String, result: JsResult): Boolean {
+            model.asks += Ask(str(R.string.leave_title), str(R.string.leave_body), str(R.string.leave), str(R.string.stay)) { yes, _ ->
+                if (yes) result.confirm() else result.cancel()
+            }
+            return true
+        }
+    }
+}

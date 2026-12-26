@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Prism House: a house cut into four tiles, the sibling of Prism Play and Prism Book. Dark theme. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF8B6CFF" android:strokeColor="#FF8B6CFF" android:strokeWidth="2.40" android:strokeLineJoin="round"
+        android:pathData="M51.70,33.00 L51.70,50.50 L32.00,50.50 Z" />
+    <path android:fillColor="#FFFF5FA2" android:strokeColor="#FFFF5FA2" android:strokeWidth="2.40" android:strokeLineJoin="round"
+        android:pathData="M56.30,33.00 L56.30,50.50 L76.00,50.50 Z" />
+    <path android:fillColor="#FFFFC94D" android:strokeColor="#FFFFC94D" android:strokeWidth="2.40" android:strokeLineJoin="round"
+        android:pathData="M36.00,57.75 L36.00,76.00 L67.40,76.00 Z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.40" android:strokeLineJoin="round"
+        android:pathData="M40.57,55.10 L72.00,55.10 L72.00,73.35 Z" />
+</vector>

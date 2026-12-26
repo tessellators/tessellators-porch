@@ -1,0 +1,188 @@
+package app.porch
+
+import android.Manifest
+import android.app.Application
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+/** A question shown inside the app, so it can never float above the lock screen. */
+class Ask(
+    val title: String,
+    val body: String,
+    val yes: String,
+    val no: String?,
+    val detail: String? = null,
+    val fields: List<Field> = emptyList(),
+    val onResult: (yes: Boolean, values: List<String>) -> Unit,
+) {
+    class Field(val label: String, val value: String = "", val secret: Boolean = false)
+}
+
+class TileIcon(val bitmap: Bitmap) { val look = lookOf(bitmap) }
+
+/** What a short message offers to do. */
+class Offer(val label: String, val run: () -> Unit)
+
+class Model(app: Application) : AndroidViewModel(app) {
+    val store = Store(app)
+    val reader = SiteReader(store)
+
+    var locked by mutableStateOf(store.lockOn)
+    /** A PIN is being set, changed or removed, on top of everything else. */
+    var pinTask by mutableStateOf<PinTask?>(null)
+    var lockOn by mutableStateOf(store.lockOn)
+    var lockAfter by mutableIntStateOf(store.lockAfter)
+
+    val tiles = mutableStateListOf<Tile>().apply { addAll(store.tiles) }
+    val icons = mutableStateMapOf<String, TileIcon>()
+    val online = mutableStateMapOf<String, Boolean>()
+    var atHome by mutableStateOf(true)
+    var localAllowed by mutableStateOf(true)
+
+    var open by mutableStateOf<Tile?>(null)
+    /** The tile being edited. A blank id means a new one. */
+    var editing by mutableStateOf<Tile?>(null)
+    var settingsOpen by mutableStateOf(false)
+    var licencesOpen by mutableStateOf(false)
+    val asks = mutableStateListOf<Ask>()
+    var fullScreen by mutableStateOf(store.fullScreen)
+        private set
+    var theme by mutableStateOf(store.theme)
+        private set
+    var tileSize by mutableStateOf(store.tileSize)
+        private set
+    var asList by mutableStateOf(store.asList)
+        private set
+    var fromTop by mutableStateOf(store.fromTop)
+        private set
+    var notice by mutableStateOf<String?>(null)
+    var offer by mutableStateOf<Offer?>(null)
+    var noticeCount by mutableIntStateOf(0)
+
+    init {
+        viewModelScope.launch {
+            tiles.toList().forEach { t ->
+                val f = store.iconFile(t.id)
+                withContext(Dispatchers.IO) { if (f.exists()) BitmapFactory.decodeFile(f.path)?.let(::TileIcon) else null }
+                    ?.let { icons[t.id] = it }
+            }
+        }
+    }
+
+    fun say(text: String, offer: Offer? = null) { notice = text; this.offer = offer; noticeCount++ }
+
+    fun chooseTheme(v: AppTheme) { theme = v; store.theme = v }
+    fun chooseSize(v: TileSize) { tileSize = v; store.tileSize = v }
+    fun chooseList(v: Boolean) { asList = v; store.asList = v }
+    fun chooseTop(v: Boolean) { fromTop = v; store.fromTop = v }
+    fun chooseLockAfter(v: Int) { lockAfter = v; store.lockAfter = v }
+
+    fun setDesktop(tile: Tile) {
+        val i = tiles.indexOfFirst { it.id == tile.id }
+        if (i >= 0) { tiles[i] = tiles[i].copy(desktop = tile.desktop); store.tiles = tiles }
+    }
+
+    fun toggleFullScreen() { fullScreen = !fullScreen; store.fullScreen = fullScreen }
+
+    fun save(tile: Tile, icon: Bitmap?) {
+        val i = tiles.indexOfFirst { it.id == tile.id }
+        val saved = if (i < 0) tile.copy(id = UUID.randomUUID().toString()) else tile
+        val moved = i >= 0 && tiles[i].url != saved.url
+        if (i < 0) tiles += saved else tiles[i] = saved
+        store.tiles = tiles
+        if (moved) online.remove(saved.id)
+        if (icon != null) setIcon(saved.id, icon)
+        else if (moved || i < 0) { dropIcon(saved.id); fetchIcon(saved) }
+        viewModelScope.launch { check(saved) }
+    }
+
+    /** Gone at once, and back again with "Undo". */
+    fun delete(tile: Tile) {
+        val at = tiles.indexOfFirst { it.id == tile.id }
+        if (at < 0) return
+        val icon = icons[tile.id]?.bitmap
+        tiles.removeAt(at)
+        store.tiles = tiles
+        dropIcon(tile.id)
+        val app = getApplication<Application>()
+        say(app.getString(R.string.removed, tile.name), Offer(app.getString(R.string.undo)) {
+            tiles.add(at.coerceAtMost(tiles.size), tile)
+            store.tiles = tiles
+            icon?.let { setIcon(tile.id, it) }
+        })
+    }
+
+    fun move(from: Int, to: Int) {
+        if (from == to || from !in tiles.indices || to !in tiles.indices) return
+        tiles.add(to, tiles.removeAt(from))
+        store.tiles = tiles
+    }
+
+    private fun dropIcon(id: String) { icons.remove(id); store.iconFile(id).delete() }
+
+    private fun setIcon(id: String, bitmap: Bitmap) {
+        icons[id] = TileIcon(bitmap)
+        viewModelScope.launch(Dispatchers.IO) {
+            store.iconFile(id).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    fun fetchIcon(tile: Tile) = viewModelScope.launch {
+        reader.read(tile.url).icon?.let { bmp -> if (tiles.any { it.id == tile.id }) setIcon(tile.id, bmp) }
+    }
+
+    fun refreshIcons() {
+        say(getApplication<Application>().getString(R.string.refreshing_icons))
+        tiles.toList().forEach(::fetchIcon)
+    }
+
+    suspend fun checkAll() {
+        refreshNetwork()
+        coroutineScope { tiles.toList().map { async { check(it) } }.awaitAll() }
+    }
+
+    private suspend fun check(tile: Tile) {
+        val up = answers(tile.url)
+        if (tiles.any { it.id == tile.id && it.url == tile.url }) online[tile.id] = up
+    }
+
+    fun refreshNetwork() {
+        atHome = network() == Net.Local
+        localAllowed = Build.VERSION.SDK_INT < 37 || getApplication<Application>()
+            .checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+    }
+
+    enum class Net { None, Mobile, Local }
+
+    fun network(): Net {
+        val cm = getApplication<Application>().getSystemService(ConnectivityManager::class.java)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return Net.None
+        val local = listOf(NetworkCapabilities.TRANSPORT_WIFI, NetworkCapabilities.TRANSPORT_ETHERNET, NetworkCapabilities.TRANSPORT_VPN)
+        return if (local.any(caps::hasTransport)) Net.Local else Net.Mobile
+    }
+
+    /** On the home network, or the host of one of the user's own tiles. Only those may bring their own certificate. */
+    fun isOwn(url: String): Boolean {
+        val host = hostOf(url) ?: return false
+        return isLocalHost(host) || tiles.any { hostOf(it.url) == host }
+    }
+}

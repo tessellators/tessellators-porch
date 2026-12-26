@@ -1,0 +1,23 @@
+# Decisions
+
+One line per non-obvious choice. Newest at the bottom.
+
+- Mark: Prism House, a house cut into four tiles, because the app is the front of the home.
+- App ID `app.porch` instead of `io.github.tessellators.porch` (`DEV-33`): the app was installed under this ID before it joined the organisation, and a new ID would lose its pages and sign-ins.
+- One screen decides by state in `Model` what is on top. No navigation library, no dependency injection.
+- Sheets, menus and questions are drawn inside the app's window instead of Material's dialogs and bottom sheets (`DES-27`): those are windows of their own and would show above the lock screen.
+- The lock is off until the user sets a PIN. The PIN of the versions before 0.2.0 was compulsory, so it is ignored.
+- Lock time uses the clock since boot, which cannot be set back. A fresh start always locks.
+- The PIN is stored as an HMAC with a key held by the phone's hardware, so it cannot be guessed from a copy of the data. After five wrong tries, waiting times double.
+- Passwords for pages are saved on request, encrypted with a hardware-held key (`SEC-11`): password managers cannot fill local addresses reliably, and signing in to each device again is why people choose weak passwords.
+- Password managers see a page's site through the WebView, but many fill only in browsers they know, or if the site names the app in `/.well-known/assetlinks.json`. README has the file.
+- Plain HTTP opens only from private addresses, or from names that resolve to nothing but private addresses (`SEC-17`). The network configuration has to allow it in general, because Android cannot list address ranges there. `plainHttpAllowed` enforces and tests it.
+- Certificates that no authority signed are shown once and pinned per host and port, and only for the user's own sites. Elsewhere they are refused.
+- Desktop site sets a desktop browser name and a page width of 980, because many dashboards look only at the width.
+- Third-party cookies are on for home addresses, where dashboards embed each other, and off elsewhere.
+- Online tiles take their tint from the site's icon (`DES-5`): colour finds a tile faster than its name. The state is also shown by an icon and spoken, never by colour alone.
+- Tiles have no visible "more" button (`DES-28`), because twenty of them would drown the names. Hold opens the editor, so do the list view and the page menu, and screen readers get it as an action.
+- The page handle is 32 dp wide instead of 48 (`DES-35`): it lies over the page and would block its right edge. The back gesture does the same job.
+- A page's icon may be an SVG. It is parsed in the app, but bounded in size and without scripts or external files (`SEC-14`).
+- Password fields use the text field with a visual transformation, which Compose marks as deprecated, until its successor has a settled look in Material.
+- Emulator tests are started by hand or run on a developer's machine: a private repository pays for every minute (`DEV-27`).

@@ -1,0 +1,177 @@
+package app.porch
+
+import android.graphics.Bitmap
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.thread
+
+/** Opens real pages from a small server on the device itself. */
+@RunWith(AndroidJUnit4::class)
+class PagesTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val server = ServerSocket(0)
+    private val agents = LinkedBlockingQueue<String>()
+    private lateinit var activity: MainActivity
+    private lateinit var model: Model
+
+    private fun serve(socket: Socket): Unit = socket.use {
+        val input = it.getInputStream().bufferedReader()
+        val path = input.readLine()?.split(' ')?.getOrNull(1) ?: return
+        val headers = generateSequence { input.readLine()?.ifEmpty { null } }.toList()
+        if (path == "/") headers.firstOrNull { h -> h.startsWith("User-Agent:", true) }?.let(agents::offer)
+        val body = when (path.substringBefore('?')) {
+            "/" -> """<meta name=viewport content="width=device-width, initial-scale=1"><title>Board</title><body style="background:#123456;color:white"><h1>Board</h1>"""
+            "/login" -> """<meta name=viewport content="width=device-width"><title>Login</title><form onsubmit="event.preventDefault(); this.remove(); document.body.append('Welcome')">
+                <input name=user autocomplete=username><input name=pass type=password><button>Sign in</button></form>"""
+            else -> null
+        }
+        val bytes = body?.let { b -> "<!doctype html>$b".toByteArray() } ?: ByteArray(0)
+        it.getOutputStream().run {
+            write("HTTP/1.1 ${if (body == null) "404 Not Found" else "200 OK"}\r\nContent-Type: text/html\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+            write(bytes); flush()
+        }
+    }
+
+    @Before fun start() {
+        thread(isDaemon = true) { runCatching { while (true) server.accept().let { s -> thread(isDaemon = true) { runCatching { serve(s) } } } } }
+        activity = instrumentation.startActivitySync(
+            instrumentation.targetContext.packageManager.getLaunchIntentForPackage(instrumentation.targetContext.packageName)!!,
+        ) as MainActivity
+        ui { model = ViewModelProvider(activity)[Model::class.java]; model.tiles.clear(); model.store.forgetLogins(); model.store.removePin() }
+    }
+
+    @After fun stop() { server.close(); ui { activity.finish() } }
+
+    private fun <T> ui(run: () -> T): T {
+        val out = AtomicReference<T>()
+        instrumentation.runOnMainSync { out.set(run()) }
+        return out.get()
+    }
+
+    private fun until(what: String, seconds: Int = 30, done: () -> Boolean) {
+        val end = SystemClock.elapsedRealtime() + seconds * 1000
+        while (!done()) {
+            if (SystemClock.elapsedRealtime() > end) { shot("failed"); throw AssertionError("Waited $seconds s for: $what") }
+            SystemClock.sleep(100)
+        }
+    }
+
+    private fun shot(name: String) {
+        SystemClock.sleep(600)
+        val b = instrumentation.uiAutomation.takeScreenshot() ?: return
+        File(instrumentation.targetContext.getExternalFilesDir(null), "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun find(v: View, test: (View) -> Boolean): View? =
+        if (test(v)) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it), test) } }
+
+    private fun web(): WebView? = ui { find(activity.window.decorView) { it is WebView } as WebView? }
+
+    private fun js(code: String): String {
+        val result = LinkedBlockingQueue<String>()
+        val w = web() ?: return ""
+        instrumentation.runOnMainSync { w.evaluateJavascript(code) { result.offer(it ?: "null") } }
+        return result.poll(10, TimeUnit.SECONDS).orEmpty().trim('"')
+    }
+
+    /** Adds a page the way the edit sheet does, and taps its tile. */
+    private fun open(path: String, name: String = "Board") {
+        ui { model.save(Tile("", name, "http://127.0.0.1:${server.localPort}$path"), null) }
+        until("the tile") { tap(name) }
+        until("the page") { js("document.readyState") == "complete" && js("location.pathname") == path }
+    }
+
+    /** Taps what a screen reader would call [label]. */
+    private fun tap(label: String): Boolean {
+        val root = instrumentation.uiAutomation.rootInActiveWindow ?: return false
+        fun search(n: android.view.accessibility.AccessibilityNodeInfo): android.view.accessibility.AccessibilityNodeInfo? =
+            if (n.contentDescription?.toString() == label || n.text?.toString() == label) n
+            else (0 until n.childCount).firstNotNullOfOrNull { i -> n.getChild(i)?.let(::search) }
+        var node = search(root)
+        while (node != null && !node.isClickable) node = node.parent
+        return node?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) ?: false
+    }
+
+    private fun text(id: Int) = activity.getString(id)
+
+    @Test fun switchesBetweenMobileAndDesktop() {
+        open("/")
+        shot("page-mobile")
+        assertEquals("false", js("matchMedia('(min-width: 769px)').matches"))
+        assertTrue(agents.any { "Mobile" in it })
+        agents.clear()
+        until("the menu") { tap(text(R.string.page_controls)) }
+        until("the desktop switch") { tap(text(R.string.desktop_site)) }
+        until("the desktop page") { js("matchMedia('(min-width: 769px)').matches") == "true" }
+        shot("page-desktop")
+        val agent = agents.poll(10, TimeUnit.SECONDS).orEmpty()
+        assertFalse(agent, "Mobile" in agent || "Android" in agent)
+        assertTrue(ui { model.tiles.single().desktop })
+        until("the menu") { tap(text(R.string.page_controls)) }
+        until("the mobile switch") { tap(text(R.string.mobile_site)) }
+        until("the mobile page") { js("matchMedia('(min-width: 769px)').matches") == "false" }
+    }
+
+    @Test fun remembersASignIn() {
+        open("/login", "Login")
+        js("""(() => { for (const [n, v] of [['user', 'sam'], ['pass', 'example-only']]) { const i = document.querySelector('[name=' + n + ']');
+            i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } document.querySelector('button').click(); })()""")
+        until("the question") { tap(text(R.string.remember)) }
+        ui { model.open = null }
+        until("the tiles") { web() == null }
+        until("the tile") { tap("Login") }
+        until("the filled form") { js("document.querySelector('[name=pass]')?.value") == "example-only" }
+        assertEquals("sam", js("document.querySelector('[name=user]').value"))
+        shot("sign-in-filled")
+    }
+
+    @Test fun showsAMessageWhenASiteIsSilent() {
+        val closed = ServerSocket(0).use { it.localPort }
+        ui { model.save(Tile("", "Silent", "http://127.0.0.1:$closed"), null) }
+        until("the tile") { tap("Silent") }
+        until("the message", 40) { tap(text(R.string.back_to_tiles)) }
+    }
+
+    @Test fun locksOnlyAfterTheChosenTime() {
+        assertFalse(ui { model.lockOn })
+        ui { model.store.setPin("2580"); model.lockOn = model.store.lockOn; model.chooseLockAfter(5) }
+        assertTrue(ui { model.lockOn })
+        leaveAndReturn()
+        assertFalse("Came back within 5 minutes", ui { model.locked })
+        ui { model.chooseLockAfter(0) }
+        leaveAndReturn()
+        assertTrue("Came back with no time allowed", ui { model.locked })
+        shot("locked")
+        "2580".forEach { d -> until("key $d") { tap("$d") }; SystemClock.sleep(200) }
+        until("unlocking") { !ui { model.locked } }
+        ui { model.store.removePin(); model.lockOn = false }
+    }
+
+    private fun leaveAndReturn() {
+        shell("input keyevent KEYCODE_HOME")
+        until("leaving") { !ui { activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) } }
+        shell("am start -n ${activity.packageName}/${MainActivity::class.java.name}")
+        until("returning") { ui { activity.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED } }
+        SystemClock.sleep(500)
+    }
+
+    private fun shell(command: String) = instrumentation.uiAutomation.executeShellCommand(command).use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() }
+}
