@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.view.ContextThemeWrapper
 import android.view.MotionEvent
 import android.view.View
+import android.widget.FrameLayout
 import android.view.ViewGroup
 import android.webkit.*
 import androidx.compose.runtime.getValue

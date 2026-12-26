@@ -132,6 +132,15 @@ class PagesTest {
         until("the mobile page") { js("matchMedia('(min-width: 769px)').matches") == "false" && (js("visualViewport.width").toDoubleOrNull() ?: 999.0) < 600 }
     }
 
+    @Test fun comesBackAfterACrash() {
+        open("/")
+        val w = web()!!
+        ui { w.loadUrl("chrome://crash") }
+        until("the message") { tap(text(R.string.try_again)) }
+        until("the page") { js("document.readyState") == "complete" && js("location.pathname") == "/" }
+        until("its size") { (js("innerHeight").toDoubleOrNull() ?: 0.0) > 100 }
+    }
+
     @Test fun remembersASignIn() {
         open("/login", "Login")
         js("""(() => { for (const [n, v] of [['user', 'sam'], ['pass', 'example-only']]) { const i = document.querySelector('[name=' + n + ']');

@@ -9,6 +9,7 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 ### Fixed
 
 - Switching to the desktop site shows the whole width of the page.
+- A page that crashed is no longer blank after "Try again".
 - Pages on the phone itself no longer ask for access to the local network.
 
 ## [0.2.0-beta] - 2026-12-26
