@@ -14,7 +14,7 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 
 ## [0.2.0-beta] - 2026-12-26
 
-First version under the name Tessellators Porch. It installs over Porch 1.1 and keeps its pages and sign-ins.
+First version under the name Tessellators Porch. It installs over 0.1.1 and keeps its pages and sign-ins.
 
 ### Added
 
@@ -32,3 +32,22 @@ First version under the name Tessellators Porch. It installs over Porch 1.1 and 
 - Online sites open inside the app instead of the browser. Unencrypted pages open only from your own network.
 - The page menu names its actions and shows the address.
 - Settings have their own page.
+
+## [0.1.1] - 2026-12-26
+
+First called 1.1, which the installed app still shows.
+
+### Fixed
+
+- A page no longer stays stuck on its loading icon.
+
+## [0.1.0] - 2026-12-26
+
+First build, under the name Porch. First called 1.0, which the installed app still shows.
+
+### Added
+
+- Tiles for local pages, with icons and names found by themselves.
+- Pages in full screen, pull to refresh and a message when a site is silent.
+- Asks once about a server's own certificate and remembers sign-ins.
+- A PIN lock that is always on.
