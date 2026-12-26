@@ -39,8 +39,8 @@ Type an address, and Porch finds the icon and the name. A tile glows in its site
 
 ## Private by design
 
-- **Nothing is collected or shared.** No accounts, ads, analytics or crash reports, and no server behind the app.
-- **It talks only to the pages you add**, and to what these pages load. Android's own web view shows them, with its usage statistics and address checks by Google switched off.
+- **The app collects and shares nothing.** No accounts, ads, analytics or crash reports, and no server behind the app.
+- **It opens only the pages you add**, and what these pages load. Android's own web view shows them. Porch switches off its usage statistics and address checks, but the web view still contacts Google Play services on the phone and may fetch its own settings and fonts from Google.
 - **Remembered passwords are encrypted** with a key in the phone's secure hardware. The PIN is stored only as a check value.
 - **Nothing leaves in a backup.** Android's cloud backup and device transfer are off.
 - **Unencrypted pages open only at home** or over your VPN.
