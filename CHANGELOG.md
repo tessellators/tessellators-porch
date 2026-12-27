@@ -25,6 +25,7 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 - Deleting a page also deletes its sign-in, certificate, cookies and page data, unless another page uses the same host.
 - Pages and checks rest while the app is not on screen, which saves battery.
 - The address on a tile stays readable on every icon colour.
+- "Open source licences" opens the list on GitHub, where it is easier to read. The licence texts still come with the app.
 
 ## [0.2.2-beta] - 2026-12-26
 

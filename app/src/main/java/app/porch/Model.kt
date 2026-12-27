@@ -64,7 +64,6 @@ class Model(app: Application) : AndroidViewModel(app) {
     /** The tile being edited. A blank id means a new one. */
     var editing by mutableStateOf<Tile?>(null)
     var settingsOpen by mutableStateOf(false)
-    var licencesOpen by mutableStateOf(false)
     val asks = mutableStateListOf<Ask>()
     var fullScreen by mutableStateOf(store.fullScreen)
         private set

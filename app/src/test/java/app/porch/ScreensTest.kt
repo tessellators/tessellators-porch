@@ -69,7 +69,6 @@ class ScreensTest {
         }
         m.lockOn = true
         m.settingsOpen = true; shot("settings")
-        if (all) { m.licencesOpen = true; shot("licences"); m.licencesOpen = false }
         m.settingsOpen = false
         m.pinTask = PinTask.TurnOn; shot("pin"); m.pinTask = null
         m.editing = m.tiles[2]; shot("edit"); m.editing = null
@@ -81,7 +80,7 @@ class ScreensTest {
         m.delete(m.tiles[5]); shot("deleted")
         a.setContent {
             PorchTheme(theme == AppTheme.Dark) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow)) { Column { AboutRows({}, {}) } }
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow)) { Column { AboutRows({}) } }
             }
         }
         shot("about")
