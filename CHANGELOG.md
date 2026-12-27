@@ -21,6 +21,7 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 
 ### Changed
 
+- The app is now called Porch. Your settings and data stay.
 - Deleting a page also deletes its sign-in, certificate, cookies and page data, unless another page uses the same host.
 - Pages and checks rest while the app is not on screen, which saves battery.
 - The address on a tile stays readable on every icon colour.

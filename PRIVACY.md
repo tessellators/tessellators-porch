@@ -1,4 +1,4 @@
-# Privacy policy of Tessellators Porch
+# Privacy policy of Porch
 
 The app has no accounts, no ads, no analytics and no crash reports. Its makers receive nothing and run no server.
 
