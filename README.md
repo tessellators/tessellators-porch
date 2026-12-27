@@ -2,9 +2,9 @@
 
 <img src="docs/mark.webp" width="96" alt="">
 
-# Tessellators Porch
+# Porch
 
-**The front of your home lab.** Every dashboard and service one tap away: full screen, signed in and private.
+**The front of your home lab, by Tessellators.** An Android app that keeps every dashboard and service one tap away.
 
 [**Download**](https://github.com/tessellators/tessellators-porch/releases) · [Install](#install) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
 

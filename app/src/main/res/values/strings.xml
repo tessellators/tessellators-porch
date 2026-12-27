@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Tessellators Porch</string>
+    <string name="app_name">Porch</string>
 
     <!-- Tiles -->
     <string name="status_checking">Checking</string>
