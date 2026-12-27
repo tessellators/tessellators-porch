@@ -239,7 +239,8 @@ private fun Modifier.lit(icon: TileIcon?, online: Boolean?, held: Boolean): Modi
     val wall = colors.surfaceContainer
     val accent = icon?.look?.color?.let { Color(it) } ?: colors.primary
     val edge = if (held) colors.primary else lerp(colors.outlineVariant, accent, 0.35f * glow)
-    return background(Brush.verticalGradient(listOf(lerp(wall, accent, 0.05f * glow), lerp(wall, accent, 0.22f * glow))), RoundedCornerShape(16.dp))
+    val lit = remember(wall, accent, colors.onSurfaceVariant) { litWall(wall, accent, colors.onSurfaceVariant) }
+    return background(Brush.verticalGradient(listOf(lerp(wall, accent, 0.05f * glow), lerp(wall, lit, glow))), RoundedCornerShape(16.dp))
         .border(1.dp, edge, RoundedCornerShape(16.dp))
 }
 

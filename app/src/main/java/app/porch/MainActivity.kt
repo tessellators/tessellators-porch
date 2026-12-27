@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -82,12 +84,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        page?.setVisible(true)
         returned()
         // Stay hidden until the lock screen has been drawn, so nothing flashes up on return.
         root.postOnAnimation { root.postOnAnimation { root.visibility = View.VISIBLE } }
     }
 
     override fun onStop() {
+        page?.setVisible(false)
         CookieManager.getInstance().flush()
         left()
         if (model.offer != null) endNotice()
@@ -165,6 +169,13 @@ class MainActivity : ComponentActivity() {
         else { asked = true; askLocal.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) }
     }
 
+    /** The project's pages. A covered row can still have the keyboard's focus, so the lock is checked here. */
+    private fun openLink(address: String) {
+        if (!model.locked && !openInBrowser(Uri.parse(address))) model.say(getString(R.string.no_browser))
+    }
+
+    private fun openUpdate() { model.update?.let { openLink(releasePage(it)) } }
+
     private fun forgetCerts() {
         model.store.forgetCerts()
         // The WebView also keeps accepted certificates in memory.
@@ -218,7 +229,17 @@ class MainActivity : ComponentActivity() {
 
         // The tiles light up again on every visit, and keep up while they're on screen.
         LaunchedEffect(locked, isOpen, model.localAllowed) {
-            while (!locked && !isOpen) { model.checkAll(); delay(20_000) }
+            if (!locked && !isOpen) repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { model.checkAll(); delay(20_000) } }
+        }
+        LaunchedEffect(locked, model.updateChecks) {
+            if (locked || !model.updateChecks) return@LaunchedEffect
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    if (model.checkForUpdateIfDue() && model.notice == null && !model.settingsOpen)
+                        model.say(getString(R.string.update_available, "${model.update}"), Offer(getString(R.string.update_view)) { openUpdate() })
+                    delay(60 * 60_000)
+                }
+            }
         }
 
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).onSizeChanged { size = it }) {
@@ -247,7 +268,7 @@ class MainActivity : ComponentActivity() {
                     enter = slideInHorizontally(tween(Motion.SLOW)) { it / 6 } + fadeIn(tween(Motion.BASE)),
                     exit = slideOutHorizontally(tween(Motion.BASE)) { it / 6 } + fadeOut(tween(Motion.BASE)),
                 ) {
-                    SettingsScreen(model, ::forgetCerts, ::signOutEverywhere, ::deleteEverything)
+                    SettingsScreen(model, ::forgetCerts, ::signOutEverywhere, ::deleteEverything, ::openLink)
                     if (model.licencesOpen) LicencesScreen(model)
                 }
                 AnimatedVisibility(

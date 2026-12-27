@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -156,6 +157,16 @@ fun PorchTheme(dark: Boolean, content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
     }
 }
+
+/** How well two colours can be told apart, from 1 to 21, as WCAG defines it. */
+fun contrast(a: Color, b: Color): Float {
+    val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
+    return (light + 0.05f) / (dark + 0.05f)
+}
+
+/** The lit end of a tile: [wall] with as much of [accent] as [text] on it can take and stay readable. */
+fun litWall(wall: Color, accent: Color, text: Color): Color =
+    (22 downTo 0).firstNotNullOfOrNull { part -> lerp(wall, accent, part / 100f).takeIf { contrast(it, text) >= 4.6f } } ?: wall
 
 /** The house cut into tiles. */
 @Composable

@@ -39,10 +39,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsScreen(model: Model, onForgetCerts: () -> Unit, onSignOut: () -> Unit, onDeleteAll: () -> Unit) {
+fun SettingsScreen(model: Model, onForgetCerts: () -> Unit, onSignOut: () -> Unit, onDeleteAll: () -> Unit, onLink: (String) -> Unit) {
     SettingsPage(stringResource(R.string.settings), { model.settingsOpen = false }) {
         Section(R.string.section_look) {
             Choices(
@@ -78,13 +79,8 @@ fun SettingsScreen(model: Model, onForgetCerts: () -> Unit, onSignOut: () -> Uni
             ActionRow(R.drawable.ic_key, stringResource(R.string.sign_out), stringResource(R.string.sign_out_body), onSignOut)
             ActionRow(R.drawable.ic_delete, stringResource(R.string.delete_all), stringResource(R.string.delete_all_body), onDeleteAll)
         }
-        Section(R.string.section_about) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                BrandMark(48.dp)
-                RowText(stringResource(R.string.app_name), stringResource(R.string.version, BuildConfig.VERSION_NAME))
-            }
-            ActionRow(R.drawable.ic_info, stringResource(R.string.licences)) { model.licencesOpen = true }
-        }
+        Section(R.string.section_updates) { Updates(model, onLink) }
+        Section(R.string.section_about) { AboutRows(onLink) { model.licencesOpen = true } }
     }
 }
 
@@ -97,7 +93,7 @@ fun LicencesScreen(model: Model) {
             .map { it.removeSuffix(".txt").removeSuffix(".md").replace('_', ' ') to assets.open("licences/$it").bufferedReader().readText() }
     }
     BackHandler { model.licencesOpen = false }
-    SettingsPage(stringResource(R.string.licences), { model.licencesOpen = false }) {
+    SettingsPage(stringResource(R.string.about_licences), { model.licencesOpen = false }) {
         texts.forEach { (name, text) ->
             Text(name, Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
             Text(text, Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -201,6 +197,25 @@ private fun Size(model: Model) = Column(rowPadding) {
             }
         }
     }
+}
+
+@Composable
+private fun Updates(model: Model, onLink: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    SwitchRow(R.drawable.ic_info, stringResource(R.string.update_checks), stringResource(R.string.update_checks_body), model.updateChecks, model::chooseUpdateChecks)
+    if (!model.updateChecks) return
+    val update = model.update
+    ActionRow(
+        R.drawable.ic_reload,
+        if (update != null) stringResource(R.string.update_available, "$update") else stringResource(R.string.update_check_now),
+        when {
+            model.updateState == Model.UpdateState.Checking -> stringResource(R.string.update_checking)
+            update != null -> stringResource(R.string.update_view)
+            model.updateState == Model.UpdateState.Current -> stringResource(R.string.update_current)
+            model.updateState == Model.UpdateState.Failed -> stringResource(R.string.update_failed)
+            else -> null
+        },
+    ) { if (update != null) onLink(releasePage(update)) else scope.launch { model.checkForUpdate() } }
 }
 
 @Composable

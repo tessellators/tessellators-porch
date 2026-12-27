@@ -16,10 +16,14 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 ### Added
 
 - "Delete all app data" in the settings.
+- An update check, off until you turn it on. It asks GitHub at most once a day and shows when a newer version is out.
+- Links to the source code, release notes, privacy policy, licence and issues in the "About" section.
 
 ### Changed
 
 - Deleting a page also deletes its sign-in, certificate, cookies and page data, unless another page uses the same host.
+- Pages and checks rest while the app is not on screen, which saves battery.
+- The address on a tile stays readable on every icon colour.
 
 ## [0.2.2-beta] - 2026-12-26
 

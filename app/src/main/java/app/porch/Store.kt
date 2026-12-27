@@ -81,6 +81,20 @@ class Store(context: Context) {
         get() = prefs.getBoolean("fromTop", false)
         set(v) = prefs.edit().putBoolean("fromTop", v).apply()
 
+    /** Off until the user turns it on. */
+    var updateChecks: Boolean
+        get() = prefs.getBoolean("updateChecks", false)
+        set(v) = prefs.edit().putBoolean("updateChecks", v).apply()
+
+    var updateCheckedAt: Long
+        get() = prefs.getLong("updateCheckedAt", 0)
+        set(v) = prefs.edit().putLong("updateCheckedAt", v).apply()
+
+    /** The newest release that a check has seen. */
+    var newestSeen: Version?
+        get() = prefs.getString("newestSeen", null)?.let(Version::parse)
+        set(v) = prefs.edit().putString("newestSeen", v?.toString()).apply()
+
     private inline fun <reified T : Enum<T>> pick(key: String, default: T): T =
         prefs.getString(key, null)?.let { name -> enumValues<T>().firstOrNull { it.name == name } } ?: default
 

@@ -3,7 +3,6 @@ package app.porch
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.DownloadManager
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -38,6 +37,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
@@ -62,6 +63,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
 
     private val store = model.store
     private val scope: CoroutineScope = MainScope()
+    private val visible = MutableStateFlow(true)
     // The refresh layout only ever sizes the first child it saw, so WebViews come and go inside this one.
     private val holder = FrameLayout(activity).also(::addView)
     private var web: WebView? = null
@@ -130,6 +132,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         w.webViewClient = Client()
         w.webChromeClient = Chrome()
         w.setDownloadListener { url, agent, disposition, mime, _ -> download(url, agent, disposition, mime) }
+        if (!visible.value) w.onPause()
         holder.addView(w, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
@@ -228,6 +231,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         loading = scope.launch {
             while (true) {
                 delay(4000)
+                visible.first { it }
                 if (!model.locked && answers(url)) { load(url); break }
             }
         }
@@ -247,15 +251,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
     private fun leaveFullView() { fullView = null; fullViewDone?.onCustomViewHidden(); fullViewDone = null }
 
     fun openInBrowser(url: Uri = Uri.parse(web?.url?.takeIf { it.startsWith("http") } ?: tile.url)) {
-        val view = Intent(Intent.ACTION_VIEW, url)
-        try {
-            // Always the default browser, never another app that claims the link.
-            activity.startActivity(Intent(view).apply {
-                selector = Intent(Intent.ACTION_VIEW, Uri.fromParts("http", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)
-            })
-        } catch (_: ActivityNotFoundException) {
-            runCatching { activity.startActivity(view) }.onFailure { model.say(activity.getString(R.string.no_browser)) }
-        }
+        if (!activity.openInBrowser(url)) model.say(str(R.string.no_browser))
     }
 
     /** Hands a link to another app, after asking. */
@@ -267,6 +263,12 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             if (yes) runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE)) }
                 .onFailure { model.say(str(R.string.no_app_for_link)) }
         }
+    }
+
+    /** Rests while the app is not on screen: no page work, and no looking whether a site is back. */
+    fun setVisible(on: Boolean) {
+        visible.value = on
+        if (on) web?.onResume() else web?.onPause()
     }
 
     fun setLocked(locked: Boolean) {
