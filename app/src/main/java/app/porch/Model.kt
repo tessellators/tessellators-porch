@@ -86,9 +86,10 @@ class Model(app: Application) : AndroidViewModel(app) {
                     ?.let { icons[t.id] = it }
             }
         }
+        forgetDeleted()
     }
 
-    fun say(text: String, offer: Offer? = null) { notice = text; this.offer = offer; noticeCount++ }
+    fun say(text: String, offer: Offer? = null) { forgetDeleted(); notice = text; this.offer = offer; noticeCount++ }
 
     fun chooseTheme(v: AppTheme) { theme = v; store.theme = v }
     fun chooseSize(v: TileSize) { tileSize = v; store.tileSize = v }
@@ -115,7 +116,19 @@ class Model(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { check(saved) }
     }
 
-    /** Gone at once, and back again with "Undo". */
+    /** Deletes what belongs only to deleted pages, once there is no way back. */
+    fun forgetDeleted() {
+        val urls = store.deleted
+        if (urls.isEmpty()) return
+        val others = tiles.mapNotNull { hostOf(it.url) }
+        urls.filter { hostOf(it) !in others }.forEach { url ->
+            hostOf(url)?.let(store::forgetHost)
+            forgetSite(getApplication(), url, others)
+        }
+        store.deleted = emptySet()
+    }
+
+    /** Gone at once, and back again with "Undo". Its sign-in and page data go when the offer is over. */
     fun delete(tile: Tile) {
         val at = tiles.indexOfFirst { it.id == tile.id }
         if (at < 0) return
@@ -129,6 +142,7 @@ class Model(app: Application) : AndroidViewModel(app) {
             store.tiles = tiles
             icon?.let { setIcon(tile.id, it) }
         })
+        store.deleted += tile.url
     }
 
     fun move(from: Int, to: Int) {

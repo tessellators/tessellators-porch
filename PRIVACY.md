@@ -20,13 +20,13 @@ Android's cloud backup and device transfer are switched off for all of this.
 The app connects only to the pages you add and to what these pages load or link to:
 
 - It asks each page's server whether it is online, while the tiles are on screen.
-- It reads a page's title and icon from its site, or from where the site says its icon is.
+- It reads a page's title and icon from its site, or from where the site says its icon is. A page on the internet can't point it to a device in your home network this way, and cookies go only to the page's own address.
 - It opens the page. From there on, the site sees what any browser sends, and its privacy policy applies.
-- It hands a remembered sign-in only to the same address it was saved for.
+- It hands a remembered sign-in only to the same address it was saved for: same protocol, name and port. If Porch can't tell which address asks, it asks you.
 
 Pages are shown by Android System WebView, a part of the phone that Google maintains. Porch switches off its usage statistics and Safe Browsing, which checks visited addresses with Google. This means that Porch does not warn about dangerous sites. As in every app that shows web pages, the WebView still talks to Google Play services on the phone, and may fetch its own settings and fonts from Google. Porch passes nothing to it but the page to open.
 
-"Open in browser", links to other apps and downloads are handed to the browser, app or download service of your phone. If you use a password manager, Android shows it the address of the open page, as in any browser.
+"Open in browser", links to other apps, after asking you, and downloads are handed to the browser, app or download service of your phone. If you use a password manager, Android shows it the address of the open page, as in any browser.
 
 ## Permissions
 
@@ -36,9 +36,10 @@ Pages are shown by Android System WebView, a part of the phone that Google maint
 
 ## Delete your data
 
-- "Delete page" removes a page and its icon.
+- "Delete page" removes a page and its icon and, once "Undo" is gone, its sign-in, trusted certificate, cookies and page data. If another page uses the same host, these stay.
 - "Sign out everywhere" in the settings deletes remembered sign-ins, cookies and page data.
 - "Forget certificates" deletes the certificates you trusted.
+- "Delete all app data" in the settings deletes everything the app keeps.
 - Uninstalling the app, or "Clear storage" in Android's settings, deletes everything.
 
 ## Changes to this policy

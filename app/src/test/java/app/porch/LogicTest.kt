@@ -12,6 +12,94 @@ class LogicTest {
             .forEach { assertFalse(it, isLocalHost(it)) }
     }
 
+    /** From the list that Player uses, plus the forms that browsers read as another address. */
+    @Test fun localHostsStrictly() {
+        listOf("10.0.0.1", "10.255.255.255", "172.16.0.1", "172.31.255.254", "169.254.1.1", "100.64.0.1", "100.127.255.254",
+            "::1", "fc00::1", "fd12:3456:789a::1", "fe80::1", "febf::1", "HomeAssistant.LOCAL", "music.home.arpa", "music.internal",
+            "music.example-tailnet.ts.net", "nas", "nas1", "pi-4", "0x-nas")
+            .forEach { assertTrue(it, isLocalHost(it)) }
+        listOf("9.255.255.255", "11.0.0.1", "126.0.0.1", "128.0.0.1", "172.15.255.255", "192.167.0.1", "169.253.0.1", "169.255.0.1", "100.63.255.255",
+            "010.0.0.1", "010.8.8.8", "10.0.0.01", "134744072", "167772161", "0x8080808", "0xa.0.0.1", "0x", "10.1", "10.0.0.1.1", "256.1.1.1", "+10.0.0.1", "0.0.0.0",
+            "::", "::ffff:8.8.8.8", "::ffff:192.168.0.1", "fc::1", "fd::1", "fe8::1", "fec0::1", "fe70::1", "fcxx::1", "",
+            "homeassistant.local.example.com", "homeassistant-local.example", "evil.ts.net.example.com", "examplets.net", "192.168.0.1.example.com", "fd00.example.com")
+            .forEach { assertFalse(it, isLocalHost(it)) }
+        listOf("http://134744072", "http://010.8.8.8", "http://192.168.0.1@example.com").forEach { assertFalse(it, plainHttpAllowed(it) { emptyList() }) }
+    }
+
+    @Test fun origins() {
+        assertEquals("http://nas:80", originOf("http://NAS/x?y#z"))
+        assertEquals("https://nas:443", originOf("https://nas"))
+        assertEquals("http://[fd12::3]:8123", originOf("http://[fd12::3]:8123/a"))
+        listOf("", "about:blank", "blob:https://nas/1", "mailto:a@b.example").forEach { assertNull(it, originOf(it)) }
+    }
+
+    @Test fun findsWhoAsksForASignIn() {
+        val a = Askers()
+        assertNull(a.whoAsks("nas"))
+        a.opens("http://nas:8080/")
+        assertEquals("http://nas:8080", a.whoAsks("NAS"))
+        assertEquals("http://nas:8080", a.page)
+        a.shows()
+        a.requests("http://nas:8080/style.css"); a.requests("http://pi:3000/panel")
+        assertEquals("http://nas:8080", a.whoAsks("nas"))
+        assertEquals("http://pi:3000", a.whoAsks("pi"))
+        // Another service on the same machine, or the same one without encryption: nobody can tell.
+        a.requests("http://nas:9999/")
+        assertNull(a.whoAsks("nas"))
+        // The page before can still ask until the new one is there.
+        a.opens("https://nas:8443/"); assertNull(a.whoAsks("nas"))
+        a.opens("https://nas:8443/two"); assertNull(a.whoAsks("nas"))
+        a.shows(); assertNull(a.whoAsks("nas"))
+        a.opens("https://nas:8443/three"); assertEquals("https://nas:8443", a.whoAsks("nas"))
+    }
+
+    @Test fun signInKeys() {
+        val key = authKey("http://nas:8080", "Private|area")
+        assertFalse(isOldAuthKey(key))
+        assertTrue(isOldAuthKey("auth|nas|Private area")); assertTrue(isOldAuthKey("auth|nas|http://x:1|y"))
+        assertFalse(isOldAuthKey("http://nas:8123"))
+        assertTrue(isKeyOf(key, "nas")); assertTrue(isKeyOf("https://nas:8123", "nas")); assertTrue(isKeyOf("https://nas", "nas"))
+        assertFalse(isKeyOf(key, "pi")); assertFalse(isKeyOf("https://nas.example.com", "nas"))
+        assertTrue(isKeyOf(authKey("http://[fd12::3]:80", "x"), "fd12::3"))
+    }
+
+    @Test fun publicPagesStayOutOfTheHomeNetwork() {
+        val names = mapOf("www.example.com" to listOf("203.0.113.9"), "trap.example.com" to listOf("203.0.113.9", "192.168.0.4"),
+            "home.example.com" to listOf("192.168.0.4"), "zero.example.com" to listOf("0.0.0.0"))
+        val start = SitePath("https://www.example.com:443", { names[it] ?: throw java.net.UnknownHostException(it) })
+        val outside = start.to("https://www.example.com/")!!
+        listOf("http://192.168.0.1/icon.png", "https://nas/icon.png", "https://home.example.com/i", "https://trap.example.com/i", "https://zero.example.com/i", "https://127.0.0.1/")
+            .forEach { assertNull(it, outside.to(it)) }
+        assertNotNull(outside.to("https://www.example.com/i.png"))
+        // From home, everything is open, until the way leads outside.
+        val home = start.to("https://home.example.com/")!!.to("http://192.168.0.1/")!!
+        assertNull(home.to("https://www.example.com/")!!.to("http://192.168.0.1/"))
+        assertNull(start.to("https://trap.example.com/")!!.to("http://192.168.0.1/"))
+    }
+
+    @Test fun formsStayEncryptedOutside() {
+        val found = { h: String -> if (h == "home.example.com") listOf("10.0.0.1") else listOf("203.0.113.9") }
+        assertTrue(sendsInTheOpen("POST", "http://www.example.com/login", found))
+        assertTrue(sendsInTheOpen("put", "HTTP://www.example.com/", found))
+        assertFalse(sendsInTheOpen("POST", "https://www.example.com/login", found))
+        assertFalse(sendsInTheOpen("POST", "http://192.168.0.4/login", found))
+        assertFalse(sendsInTheOpen("POST", "http://home.example.com/login", found))
+        assertFalse(sendsInTheOpen("GET", "http://www.example.com/", found))
+    }
+
+    @Test fun appLinks() {
+        listOf("mailto", "TEL", "geo").forEach { assertTrue(it, opensInApp(it)) }
+        listOf(null, "intent", "file", "content", "android-app", "javascript", "someapp").forEach { assertFalse("$it", opensInApp(it)) }
+    }
+
+    @Test fun cookiesOfADeletedPage() {
+        assertEquals("a=; Max-Age=0; Path=/x; Secure", expired("a=1; path=/x; secure; httponly", emptyList()))
+        assertEquals("a=; Max-Age=0; Path=/; Domain=example.com", expired("a=1; domain=.example.com; path=/", listOf("nas")))
+        assertNull(expired("a=1; domain=.example.com; path=/", listOf("grafana.example.com")))
+        assertTrue(mayShareSite("a.example.com", "b.example.com"))
+        listOf("nas.local" to "pi.local", "192.168.0.1" to "192.168.0.2", "nas" to "pi").forEach { (a, b) -> assertFalse(mayShareSite(a, b)) }
+    }
+
     @Test fun addresses() {
         assertEquals("http://192.168.1.5:8123", normalizeUrl(" 192.168.1.5:8123 "))
         assertEquals("http://nas:5000/a?b=c d".replace(" ", ""), normalizeUrl("nas:5000/a?b=cd"))

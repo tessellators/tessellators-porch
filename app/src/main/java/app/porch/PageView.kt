@@ -40,6 +40,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 
 /** Why a page isn't showing. */
 enum class Trouble { NoNetwork, Away, Blocked, NoAnswer, UnknownName, Untrusted, Insecure, Crashed }
@@ -73,6 +74,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
     private var firstTouch = false
 
     private var triedLogin: Triple<String, String, String>? = null
+    private val askers = Askers()
     private val certAsks = mutableMapOf<String, MutableList<SslErrorHandler>>()
 
     init {
@@ -256,6 +258,17 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         }
     }
 
+    /** Hands a link to another app, after asking. */
+    private fun openInApp(url: Uri) {
+        if (!opensInApp(url.scheme)) { model.say(str(R.string.link_refused)); return }
+        val title = str(R.string.open_app_title)
+        if (model.asks.any { it.title == title }) return
+        model.asks += Ask(title, str(R.string.open_app_body), str(R.string.open_app), str(R.string.cancel), detail = url.toString().take(300)) { yes, _ ->
+            if (yes) runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE)) }
+                .onFailure { model.say(str(R.string.no_app_for_link)) }
+        }
+    }
+
     fun setLocked(locked: Boolean) {
         visibility = if (locked) View.INVISIBLE else View.VISIBLE
         if (locked) web?.clearFocus()
@@ -311,19 +324,27 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
     private inner class Client : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url
-            if (!request.isForMainFrame) return false
+            // Redirects show up only here, not in shouldInterceptRequest.
+            if (!request.isForMainFrame) { askers.requests(url.toString()); return false }
             if (url.scheme == "http" || url.scheme == "https") {
+                askers.opens(url.toString())
                 val host = hostOf(url.toString()).orEmpty()
                 if (url.scheme == "https" || isLocalHost(host) || host in plainHosts) return false
                 load(url.toString())
                 return true
             }
             if (url.scheme in setOf("about", "blob", "data", "javascript")) return false
-            if (request.hasGesture() && url.scheme != "intent" && url.scheme != "file" && url.scheme != "content") {
-                runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE)) }
-                    .onFailure { model.say(str(R.string.no_app_for_link)) }
-            }
+            if (request.hasGesture()) openInApp(url)
             return true
+        }
+
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            val url = request.url.toString()
+            if (request.isForMainFrame) askers.opens(url) else askers.requests(url)
+            // Forms are sent without asking shouldOverrideUrlLoading.
+            if (!sendsInTheOpen(request.method, url, ::lookUp)) return null
+            if (request.isForMainFrame) scope.launch { fail(url, Trouble.Insecure) }
+            return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { progress = 0.05f }
@@ -332,6 +353,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
 
         override fun onPageCommitVisible(view: WebView, url: String) {
             onCommit()
+            askers.shows()
             isRefreshing = false
             if (trouble == null) shown = true
             readBarColor(view)
@@ -385,15 +407,19 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         }
 
         override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
-            val key = "auth|$host|$realm"
-            val saved = store.login(key)
-            if (saved != null && handler.useHttpAuthUsernamePassword()) { handler.proceed(saved.first, saved.second); return }
+            val asker = askers.whoAsks(host)
+            val key = asker?.let { authKey(it, realm) }
+            val saved = key?.let(store::login)
+            // A page from elsewhere can't fetch a saved sign-in, only the asking site itself and the user's own pages.
+            val own = asker == askers.page || model.tiles.any { originOf(it.url) == askers.page }
+            if (saved != null && own && handler.useHttpAuthUsernamePassword()) { handler.proceed(saved.first, saved.second); return }
             loading?.cancel()
             model.asks += Ask(
-                str(R.string.sign_in_title, host), str(R.string.sign_in_body), str(R.string.sign_in), str(R.string.cancel),
+                str(R.string.sign_in_title, asker?.let(::hostAndPort) ?: host),
+                if (key != null) str(R.string.sign_in_body) else str(R.string.sign_in_unsure, host), str(R.string.sign_in), str(R.string.cancel),
                 fields = listOf(Ask.Field(str(R.string.username), saved?.first.orEmpty()), Ask.Field(str(R.string.password), secret = true)),
             ) { yes, (user, pass) ->
-                if (yes) { store.saveLogin(key, user, pass); handler.proceed(user, pass) } else handler.cancel()
+                if (yes) { key?.let { store.saveLogin(it, user, pass) }; handler.proceed(user, pass) } else handler.cancel()
             }
         }
 

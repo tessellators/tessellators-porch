@@ -1,6 +1,7 @@
 package app.porch
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.net.Uri
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         CookieManager.getInstance().flush()
         left()
+        if (model.offer != null) endNotice()
         root.visibility = View.INVISIBLE
         super.onStop()
     }
@@ -245,7 +247,7 @@ class MainActivity : ComponentActivity() {
                     enter = slideInHorizontally(tween(Motion.SLOW)) { it / 6 } + fadeIn(tween(Motion.BASE)),
                     exit = slideOutHorizontally(tween(Motion.BASE)) { it / 6 } + fadeOut(tween(Motion.BASE)),
                 ) {
-                    SettingsScreen(model, ::forgetCerts, ::signOutEverywhere)
+                    SettingsScreen(model, ::forgetCerts, ::signOutEverywhere, ::deleteEverything)
                     if (model.licencesOpen) LicencesScreen(model)
                 }
                 AnimatedVisibility(
@@ -276,6 +278,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Android deletes everything at once, including what the WebView keeps, and ends the app. */
+    private fun deleteEverything() {
+        model.asks += Ask(
+            getString(R.string.delete_all_title), getString(R.string.delete_all_confirm),
+            getString(R.string.delete_all_action), getString(R.string.cancel),
+        ) { yes, _ -> if (yes) getSystemService(ActivityManager::class.java).clearApplicationUserData() }
+    }
+
+    /** The message goes, and with it the chance to undo. */
+    private fun endNotice() {
+        model.notice = null
+        model.offer = null
+        model.forgetDeleted()
+    }
+
     private fun finishAsk(ask: Ask, yes: Boolean, values: List<String>) {
         if (!model.asks.remove(ask)) return
         ask.onResult(yes, values.ifEmpty { ask.fields.map { it.value } })
@@ -289,7 +306,7 @@ class MainActivity : ComponentActivity() {
             val usual = if (model.offer != null) 6000L else 3000L
             // Longer, or until dismissed, for those who asked Android for more time.
             delay(accessibility?.calculateRecommendedTimeoutMillis(usual, containsText = true, containsControls = model.offer != null) ?: usual)
-            model.notice = null
+            endNotice()
         }
         var last by remember { mutableStateOf<Pair<String, Offer?>>("" to null) }
         model.notice?.let { last = it to model.offer }
@@ -303,7 +320,7 @@ class MainActivity : ComponentActivity() {
                 Row(Modifier.heightIn(min = 48.dp).padding(start = 16.dp, end = if (last.second == null) 16.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(last.first, Modifier.weight(1f, fill = false).padding(vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
                     last.second?.let { offer ->
-                        TextButton({ model.notice = null; offer.run() }) { Text(offer.label, color = colors.inversePrimary) }
+                        TextButton({ offer.run(); endNotice() }) { Text(offer.label, color = colors.inversePrimary) }
                     }
                 }
             }

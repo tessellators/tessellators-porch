@@ -34,8 +34,10 @@ suspend fun answers(url: String, timeoutMs: Int = 3000): Boolean = withContext(D
 /** [url] itself if it may be opened as it is, otherwise its HTTPS form. */
 suspend fun safeUrl(url: String): String = withContext(Dispatchers.IO) { safeUrlNow(url) }
 
-private fun safeUrlNow(url: String) =
-    if (!isPlainHttp(url) || plainHttpAllowed(url) { h -> InetAddress.getAllByName(h).mapNotNull { it.hostAddress } }) url else toHttps(url)
+private fun safeUrlNow(url: String) = if (!isPlainHttp(url) || plainHttpAllowed(url, ::lookUp)) url else toHttps(url)
+
+/** The addresses behind a name. Not on the main thread. */
+fun lookUp(host: String): List<String> = InetAddress.getAllByName(host).mapNotNull { it.hostAddress?.substringBefore('%') }
 
 fun fingerprint(cert: X509Certificate): String =
     MessageDigest.getInstance("SHA-256").digest(cert.encoded).joinToString(":") { "%02X".format(it) }
@@ -44,22 +46,25 @@ class SiteInfo(val title: String?, val icon: Bitmap?)
 
 /** Reads a site's own title and best icon, the way a browser's "add to home screen" would. */
 class SiteReader(private val store: Store) {
-    private class Page(val url: String, val bytes: ByteArray, val type: String)
+    private class Page(val url: String, val bytes: ByteArray, val type: String, val path: SitePath)
 
     suspend fun read(url: String): SiteInfo = withContext(Dispatchers.IO) {
-        val page = runCatching { get(url) }.getOrNull()
+        val page = runCatching { safeUrlNow(url).let { get(it, SitePath(originOf(it), ::lookUp)) } }.getOrNull()
         val html = page?.takeIf { "html" in it.type }?.let { String(it.bytes) }.orEmpty()
         val base = page?.url ?: url
+        // What a page or its manifest names is fetched as the next step on that file's own way.
+        fun fetch(at: String, named: Page) = get(at, named.path.copy(cookiesFor = originOf(base)))
+        val fromManifest = mutableMapOf<IconLink, Page>()
         val links = iconLinks(html).toMutableList()
         manifestLink(html)?.let { href ->
-            runCatching { get(resolve(base, href)) }.getOrNull()?.let { m ->
-                links += manifestIcons(String(m.bytes)).map { it.copy(href = resolve(m.url, it.href)) }
+            runCatching { fetch(resolve(base, href), page!!) }.getOrNull()?.let { m ->
+                manifestIcons(String(m.bytes)).map { it.copy(href = resolve(m.url, it.href)) }.forEach { links += it; fromManifest[it] = m }
             }
         }
         val fallbacks = listOf("/apple-touch-icon.png", "/favicon.svg", "/favicon.ico").map { IconLink(it, 0) }
         var best: Bitmap? = null
-        if (page != null) for (link in links.sortedByDescending { it.size } + fallbacks) {
-            val bmp = runCatching { decode(get(resolve(base, link.href))) }.getOrNull() ?: continue
+        if (page != null) for (link in links.sortedByDescending { it.size }.take(MAX_ICONS) + fallbacks) {
+            val bmp = runCatching { decode(fetch(resolve(base, link.href), fromManifest[link] ?: page)) }.getOrNull() ?: continue
             if (best == null || bmp.width > best.width) best = bmp
             if (best.width >= 96) break
         }
@@ -86,17 +91,19 @@ class SiteReader(private val store: Store) {
         else Bitmap.createScaledBitmap(raw, (raw.width * scale).toInt().coerceAtLeast(1), (raw.height * scale).toInt().coerceAtLeast(1), true)
     }
 
-    private fun get(start: String): Page {
+    private fun get(start: String, from: SitePath): Page {
         var url = start
+        var path = from
         repeat(6) {
             url = safeUrlNow(url)
             require(url.startsWith("http"))
+            path = path.to(url) ?: error("A public page may not reach into the home network")
             val c = URL(url).openConnection() as HttpURLConnection
             try {
                 if (c is HttpsURLConnection) pin(c, url)
                 c.connectTimeout = 4000; c.readTimeout = 6000
                 c.instanceFollowRedirects = false
-                CookieManager.getInstance().getCookie(url)?.let { c.setRequestProperty("Cookie", it) }
+                if (originOf(url) == path.cookiesFor) CookieManager.getInstance().getCookie(url)?.let { c.setRequestProperty("Cookie", it) }
                 c.setRequestProperty("Accept", "text/html,image/*,*/*")
                 val code = c.responseCode
                 if (code in 300..399) {
@@ -105,7 +112,7 @@ class SiteReader(private val store: Store) {
                 }
                 check(code == 200) { "HTTP $code" }
                 val bytes = c.inputStream.use { it.readNBytes(3_000_000) }
-                return Page(url, bytes, c.contentType.orEmpty().lowercase())
+                return Page(url, bytes, c.contentType.orEmpty().lowercase(), path)
             } finally { c.disconnect() }
         }
         error("Too many redirects")
@@ -129,6 +136,25 @@ class SiteReader(private val store: Store) {
         c.setHostnameVerifier { h, s ->
             fingerprint(s.peerCertificates[0] as X509Certificate) == trusted || normal.verify(h, s)
         }
+    }
+}
+
+/** A page can name any number of icons. The largest few are enough. */
+private const val MAX_ICONS = 8
+
+/**
+ * The way a request takes from address to address. Once it has been outside the home network it can't get back in,
+ * so that no public page can use the app to reach devices at home. Only [cookiesFor] gets cookies.
+ */
+data class SitePath(val cookiesFor: String?, val lookUp: (String) -> List<String>, val public: Boolean = false) {
+    /** The way with one more step, or null if that step is not allowed. */
+    fun to(url: String): SitePath? {
+        val host = hostOf(url) ?: return null
+        if (isLocalHost(host)) return if (public) null else this
+        val found = lookUp(host)
+        // 0.0.0.0 and :: are the phone itself.
+        if (public && found.any { isLocalHost(it) || it.startsWith("0.") || it == "::" }) return null
+        return if (found.isNotEmpty() && found.all(::isLocalHost)) this else copy(public = true)
     }
 }
 

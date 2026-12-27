@@ -51,6 +51,10 @@
     <string name="not_encrypted">Not encrypted</string>
     <string name="no_browser">No browser found</string>
     <string name="no_app_for_link">No app opens this link</string>
+    <string name="link_refused">Porch doesn\'t open this kind of link</string>
+    <string name="open_app_title">Open another app?</string>
+    <string name="open_app_body">This page wants to open a link in another app:</string>
+    <string name="open_app">Open</string>
     <string name="download_unsupported">This download only works in the browser</string>
     <string name="downloading">Downloading %1$s</string>
 
@@ -87,6 +91,7 @@
     <string name="certificate_details">Issued by %1$s\nValid until %2$s\nSHA-256 %3$s</string>
     <string name="sign_in_title">Sign in to %1$s</string>
     <string name="sign_in_body">Porch remembers this, encrypted on this phone.</string>
+    <string name="sign_in_unsure">Porch can\'t tell which service on %1$s asks, so it doesn\'t remember this.</string>
     <string name="sign_in">Sign in</string>
     <string name="username">Username</string>
     <string name="password">Password</string>
@@ -147,6 +152,11 @@
     <string name="sign_out_action">Delete and sign out</string>
     <string name="stay_signed_in">Stay signed in</string>
     <string name="signed_out">Signed out everywhere</string>
+    <string name="delete_all">Delete all app data</string>
+    <string name="delete_all_body">Pages, sign-ins, cookies, PIN, settings: everything</string>
+    <string name="delete_all_title">Delete all app data?</string>
+    <string name="delete_all_confirm">All pages, icons, remembered sign-ins, cookies, page data, trusted certificates, your PIN and all settings are deleted. This can\'t be undone. Porch then closes.</string>
+    <string name="delete_all_action">Delete everything</string>
     <string name="section_about">About</string>
     <string name="version">Version %1$s</string>
     <string name="licences">Licences</string>
