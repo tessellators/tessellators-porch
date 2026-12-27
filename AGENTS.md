@@ -1,16 +1,13 @@
 # Tessellators Porch
 
-## Design principles
-
-This repository follows https://github.com/tessellators/design-principles.
-Read PRINCIPLES.md there before designing a feature, then only the file the task needs.
+## Principles
 
 - Every element has a job. When in doubt, cut.
 - Security, safety and privacy come before everything. No telemetry, no personal data.
 - Finished means every state, both themes, accessible and tested.
 - Take the cheapest path that meets all of this.
 - Record deviations in DECISIONS.md with the rule ID.
-- Never show Claude or another assistant as author, co-author or doer in commits, pull requests, comments or code (AI-17).
+- Commits, pull requests and comments name no assistant as author, and no tool adds a line about itself.
 
 ## Commands
 
