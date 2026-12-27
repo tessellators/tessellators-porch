@@ -2,7 +2,7 @@
 
 Changes that users notice. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0-beta] - 2026-12-27
 
 ### Security
 
