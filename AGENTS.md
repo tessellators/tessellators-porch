@@ -36,6 +36,7 @@ The signing key exists once and never enters the repository. `release.ps1` reads
 - `MainActivity`: which screen is on top, lock timer, permission, bars. `Model`: state. `Store`: everything that is saved, PIN, encrypted sign-ins.
 - `Home`: tiles and list. `Edit`: add or change a page. `Settings`: settings and licences. `Lock`: PIN screen.
 - `PageView`: the WebView, sign-ins, certificates, desktop mode. `PageScreen`: what surrounds it. `PageScript`: JavaScript that runs in pages.
+- `SignIns`: which address asks for a browser-style sign-in. `Forget`: the data of deleted pages.
 - `Address`: what counts as home, HTTPS policy. `Net`: is a site up, its icon and name. Both unit tested.
 - `Theme`: colours, type, mark, durations. `Ui`: sheets and fields.
 

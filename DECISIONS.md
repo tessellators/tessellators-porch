@@ -24,3 +24,7 @@ One line per non-obvious choice. Newest at the bottom.
 - Google Safe Browsing and the WebView's usage statistics are off, because nobody but the pages themselves should learn which pages someone opens. The WebView is part of the phone and still contacts Google for its own settings and fonts, which an app cannot stop. The price is no warning about dangerous sites, so addresses come only from the user.
 - Addresses are saved unencrypted in the app's private storage. If the hardware key were ever lost, encrypted ones would be gone, and a sign-in in front of an address is cut off before saving.
 - Checks and releases run on the maintainer's PC, not on GitHub (`DEV-25`, `DEV-30`), and dependencies are scanned and updated by hand before each release, at least once a month (`DEV-15`, `SEC-22`).
+- The WebView names only the host that asks for a browser-style sign-in. `Askers` finds scheme and port among the addresses that the page has requested, and leaves the question to the user when more than one fits.
+- "Delete all app data" lets Android clear the app's storage (`SEC-6`). That also ends the app, but it surely misses nothing, unlike a list of our own.
+- A deleted page's sign-in, certificate and cookies go when "Undo" is over, so that it can bring the page back whole.
+- Links open other apps only for a short list of schemes and after asking (`SEC-16`).

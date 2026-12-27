@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsScreen(model: Model, onForgetCerts: () -> Unit, onSignOut: () -> Unit) {
+fun SettingsScreen(model: Model, onForgetCerts: () -> Unit, onSignOut: () -> Unit, onDeleteAll: () -> Unit) {
     SettingsPage(stringResource(R.string.settings), { model.settingsOpen = false }) {
         Section(R.string.section_look) {
             Choices(
@@ -75,7 +75,8 @@ fun SettingsScreen(model: Model, onForgetCerts: () -> Unit, onSignOut: () -> Uni
         }
         Section(R.string.section_privacy) {
             ActionRow(R.drawable.ic_certificate, stringResource(R.string.forget_certificates), stringResource(R.string.forget_certificates_body), onForgetCerts)
-            ActionRow(R.drawable.ic_delete, stringResource(R.string.sign_out), stringResource(R.string.sign_out_body), onSignOut)
+            ActionRow(R.drawable.ic_key, stringResource(R.string.sign_out), stringResource(R.string.sign_out_body), onSignOut)
+            ActionRow(R.drawable.ic_delete, stringResource(R.string.delete_all), stringResource(R.string.delete_all_body), onDeleteAll)
         }
         Section(R.string.section_about) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

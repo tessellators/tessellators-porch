@@ -1,6 +1,9 @@
 package app.porch
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.os.SystemClock
+import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -37,6 +40,9 @@ val lockChoices = listOf(0, 1, 5, 15, 60)
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences("porch", Context.MODE_PRIVATE)
     private val iconDir = File(context.filesDir, "icons").apply { mkdirs() }
+    private val pinWait = PinWait(prefs, SystemClock::elapsedRealtime) { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0) }
+
+    init { removeAll("login|") { isOldAuthKey(it) } }
 
     var tiles: List<Tile>
         get() = JSONArray(prefs.getString("tiles", "[]")).let { a ->
@@ -93,25 +99,25 @@ class Store(context: Context) {
         set(v) = prefs.edit().putInt("lockAfter", v).apply()
 
     fun removePin() = prefs.edit()
-        .remove("pin").remove("pinSalt").remove("pinLength").remove("pinFails").remove("pinWait").remove("lockAfter").apply()
+        .remove("pin").remove("pinSalt").remove("pinLength").remove("pinFails").remove("lockAfter").also(pinWait::clear).apply()
 
     fun setPin(pin: String) {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         prefs.edit()
             .putString("pinSalt", b64(salt)).putString("pin", b64(pinMac(salt, pin)))
-            .putInt("pinLength", pin.length).putInt("pinFails", 0).putLong("pinWait", 0)
+            .putInt("pinLength", pin.length).putInt("pinFails", 0).also(pinWait::clear)
             .putInt("lockAfter", lockAfter).commit()
     }
 
     fun checkPin(pin: String): Boolean {
+        if (pinWaitMs > 0) return false
         val ok = MessageDigest.isEqual(pinMac(unb64(prefs.getString("pinSalt", "")!!), pin), unb64(prefs.getString("pin", "")!!))
         val fails = if (ok) 0 else prefs.getInt("pinFails", 0) + 1
-        prefs.edit().putInt("pinFails", fails)
-            .putLong("pinWait", if (fails >= 5) System.currentTimeMillis() + pinDelay(fails) else 0).commit()
+        prefs.edit().putInt("pinFails", fails).also { if (fails >= 5) pinWait.start(it, fails) else pinWait.clear(it) }.commit()
         return ok
     }
 
-    val pinWaitMs get() = (prefs.getLong("pinWait", 0) - System.currentTimeMillis()).coerceIn(0, pinDelay(99))
+    val pinWaitMs get() = pinWait.left()
 
     private fun pinMac(salt: ByteArray, pin: String) = Mac.getInstance("HmacSHA256").run {
         init(key("porch-pin", KeyProperties.KEY_ALGORITHM_HMAC_SHA256, KeyProperties.PURPOSE_SIGN))
@@ -125,6 +131,17 @@ class Store(context: Context) {
     fun trustCert(hostPort: String, fingerprint: String) = prefs.edit().putString("cert|$hostPort", fingerprint).apply()
     fun forgetCerts() = removeAll("cert|")
 
+    /** Addresses of deleted pages whose data still has to go. */
+    var deleted: Set<String>
+        get() = prefs.getStringSet("deleted", null)?.toSet().orEmpty()
+        set(v) = prefs.edit().putStringSet("deleted", v).apply()
+
+    /** Deletes the sign-ins and certificates of [host], on all its ports. */
+    fun forgetHost(host: String) {
+        removeAll("login|") { isKeyOf(it, host) }
+        removeAll("cert|") { it.substringBeforeLast(':') == host }
+    }
+
     // Sign-ins, encrypted. The key is a page origin or an HTTP auth realm.
 
     fun login(key: String): Pair<String, String>? = prefs.getString("login|$key", null)?.let {
@@ -134,8 +151,8 @@ class Store(context: Context) {
         prefs.edit().putString("login|$key", encrypt(JSONArray().put(user).put(password).toString())).apply()
     fun forgetLogins() = removeAll("login|")
 
-    private fun removeAll(prefix: String) = prefs.edit().run {
-        prefs.all.keys.filter { it.startsWith(prefix) }.forEach(::remove)
+    private fun removeAll(prefix: String, which: (String) -> Boolean = { true }) = prefs.edit().run {
+        prefs.all.keys.filter { it.startsWith(prefix) && which(it.removePrefix(prefix)) }.forEach(::remove)
         apply()
     }
 
@@ -170,6 +187,33 @@ class Store(context: Context) {
 
 /** Whether coming back after [awayMs] asks for the PIN. */
 fun locksAfter(awayMs: Long, minutes: Int): Boolean = awayMs < 0 || awayMs >= minutes * 60_000L
+
+/**
+ * The wait after wrong PINs, in time since the phone started, because its date can be changed. That time begins
+ * again with every start, so then the full wait does too.
+ */
+class PinWait(private val prefs: SharedPreferences, private val now: () -> Long, private val boots: () -> Int) {
+    fun start(edit: SharedPreferences.Editor, fails: Int) {
+        clear(edit)
+        edit.putLong("pinWaitEnd", now() + pinDelay(fails)).putInt("pinWaitBoot", boots())
+    }
+
+    fun clear(edit: SharedPreferences.Editor) { edit.remove("pinWaitEnd").remove("pinWaitBoot").remove("pinWait") }
+
+    fun left(): Long {
+        // "pinWait" is from versions before 0.3.0, which went by the date.
+        val old = prefs.getLong("pinWait", 0) > 0
+        if (!old && !prefs.contains("pinWaitEnd")) return 0
+        val full = pinDelay(prefs.getInt("pinFails", 0))
+        if (old || prefs.getInt("pinWaitBoot", -1) != boots()) {
+            prefs.edit().also { start(it, prefs.getInt("pinFails", 0)) }.commit()
+            return full
+        }
+        val left = (prefs.getLong("pinWaitEnd", 0) - now()).coerceIn(0, full)
+        if (left == 0L) prefs.edit().also(::clear).commit()
+        return left
+    }
+}
 
 /** Five free tries, then 30 s, doubling up to 15 minutes. */
 fun pinDelay(fails: Int): Long = (30_000L shl (fails - 5).coerceIn(0, 5)).coerceAtMost(900_000L)

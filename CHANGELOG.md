@@ -4,6 +4,23 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 
+### Security
+
+- A remembered sign-in in the browser's own style, a name and password asked for before the page opens, now belongs to one exact address with its port. Porch forgets the old ones, so sign in to these pages once more.
+- Changing the phone's date no longer shortens the wait after wrong PINs. After a restart of the phone, the wait begins again.
+- While looking for icons, a page on the internet can't make Porch reach into your home network. Cookies go only to the page's own address.
+- Addresses written as one number, or with leading zeros, no longer count as home.
+- Forms are not sent unencrypted to sites outside your home network.
+- Links that open another app show their target and ask first. Unusual kinds of links are refused.
+
+### Added
+
+- "Delete all app data" in the settings.
+
+### Changed
+
+- Deleting a page also deletes its sign-in, certificate, cookies and page data, unless another page uses the same host.
+
 ## [0.2.2-beta] - 2026-12-26
 
 ### Security

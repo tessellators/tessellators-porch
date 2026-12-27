@@ -23,11 +23,16 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
+private const val SAM = "Basic c2FtOmV4YW1wbGUtb25seQ=="
+
 /** Opens real pages from a small server on the device itself. */
 @RunWith(AndroidJUnit4::class)
 class PagesTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val server = ServerSocket(0)
+    private val other = ServerSocket(0)
+    /** What the second service on the same host was given. */
+    private val leaked = LinkedBlockingQueue<String>()
     private val agents = LinkedBlockingQueue<String>()
     private lateinit var activity: MainActivity
     private lateinit var model: Model
@@ -37,8 +42,19 @@ class PagesTest {
         val path = input.readLine()?.split(' ')?.getOrNull(1) ?: return
         val headers = generateSequence { input.readLine()?.ifEmpty { null } }.toList()
         if (path == "/") headers.firstOrNull { h -> h.startsWith("User-Agent:", true) }?.let(agents::offer)
+        val sent = headers.firstOrNull { h -> h.startsWith("Authorization:", true) }?.substringAfter(':')?.trim()
+        if (path == "/private" && (sent != SAM || socket.localPort == other.localPort)) {
+            if (socket.localPort == other.localPort) leaked.offer(sent ?: "asked")
+            it.getOutputStream().run {
+                write("HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"Area\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); flush()
+            }
+            return
+        }
         val body = when (path.substringBefore('?')) {
             "/" -> """<meta name=viewport content="width=device-width, initial-scale=1"><title>Board</title><body style="background:#123456;color:white"><h1>Board</h1>"""
+            "/private" -> "<title>Private</title>Private"
+            "/send" -> """<title>Send</title><form method=post action="http://public.example.invalid/"><input name=a value=b><button>Send</button></form>"""
+            "/mail" -> """<title>Mail</title><body style="margin:0"><a href="mailto:sam@example.com" style="display:block;height:100vh;background:#abc">Mail</a>"""
             "/login" -> """<meta name=viewport content="width=device-width"><title>Login</title><form onsubmit="event.preventDefault(); this.remove(); document.body.append('Welcome')">
                 <input name=user autocomplete=username><input name=pass type=password><button>Sign in</button></form>"""
             else -> null
@@ -53,14 +69,14 @@ class PagesTest {
     @Before fun start() {
         // Android's one-time notice about full screen would cover the app on a new device.
         shell("settings put secure immersive_mode_confirmations confirmed")
-        thread(isDaemon = true) { runCatching { while (true) server.accept().let { s -> thread(isDaemon = true) { runCatching { serve(s) } } } } }
+        for (server in listOf(server, other)) thread(isDaemon = true) { runCatching { while (true) server.accept().let { s -> thread(isDaemon = true) { runCatching { serve(s) } } } } }
         activity = instrumentation.startActivitySync(
             instrumentation.targetContext.packageManager.getLaunchIntentForPackage(instrumentation.targetContext.packageName)!!,
         ) as MainActivity
         ui { model = ViewModelProvider(activity)[Model::class.java]; model.tiles.clear(); model.store.forgetLogins(); model.store.removePin() }
     }
 
-    @After fun stop() { server.close(); ui { activity.finish() } }
+    @After fun stop() { server.close(); other.close(); ui { activity.finish() } }
 
     private fun <T> ui(run: () -> T): T {
         val out = AtomicReference<T>()
@@ -154,6 +170,52 @@ class PagesTest {
         until("the filled form") { js("document.querySelector('[name=pass]')?.value") == "example-only" }
         assertEquals("sam", js("document.querySelector('[name=user]').value"))
         shot("sign-in-filled")
+    }
+
+    @Test fun handsASignInOnlyToItsOwnPort() {
+        ui { model.store.saveLogin(authKey("http://127.0.0.1:${server.localPort}", "Area"), "sam", "example-only") }
+        open("/private", "Private")
+        assertEquals("Private", js("document.body.innerText"))
+        ui { model.open = null }
+        until("the tiles") { web() == null }
+        ui { model.save(Tile("", "Other", "http://127.0.0.1:${other.localPort}/private"), null) }
+        until("the tile") { tap("Other") }
+        until("the question") { ui { model.asks.isNotEmpty() } }
+        assertTrue(ui { "${other.localPort}" in model.asks.first().title })
+        shot("sign-in-asked")
+        assertTrue(leaked.toString(), leaked.isNotEmpty() && leaked.all { it == "asked" })
+        until("cancelling") { tap(text(R.string.cancel)) }
+    }
+
+    @Test fun forgetsTheCookiesOfADeletedPage() {
+        open("/")
+        js("document.cookie = 'a=1; path=/; max-age=9999'; document.cookie = 'b=1; path=/deep; max-age=9999'; localStorage.setItem('c', '1')")
+        assertEquals("1", js("localStorage.getItem('c')"))
+        ui { model.open = null }
+        until("the tiles") { web() == null }
+        ui { model.delete(model.tiles.single()); model.forgetDeleted() }
+        val jar = android.webkit.CookieManager.getInstance()
+        until("the cookies to go") { ui { jar.getCookie("http://127.0.0.1/deep") } == null }
+        open("/")
+        assertEquals("null", js("localStorage.getItem('c')"))
+    }
+
+    @Test fun keepsFormsEncryptedOutside() {
+        open("/send", "Send")
+        js("document.querySelector('button').click()")
+        until("the message") { ui { find(activity.window.decorView) { it is PageView } as PageView }.trouble == Trouble.Insecure }
+        shot("form-refused")
+    }
+
+    @Test fun asksBeforeOpeningAnotherApp() {
+        open("/mail", "Mail")
+        until("the question") {
+            shell("input tap 500 900"); SystemClock.sleep(700)
+            ui { model.asks.any { it.detail == "mailto:sam@example.com" } }
+        }
+        shot("open-app")
+        until("cancelling") { tap(text(R.string.cancel)) }
+        assertTrue(ui { model.asks.isEmpty() })
     }
 
     @Test fun showsAMessageWhenASiteIsSilent() {

@@ -38,20 +38,34 @@ private val localSuffixes =
 /** True for addresses that live on a home network or a private VPN. */
 fun isLocalHost(host: String): Boolean {
     val h = host.lowercase().trim('[', ']').removeSuffix(".")
-    if (':' in h) return h == "::1" || h.startsWith("fc") || h.startsWith("fd") || Regex("fe[89ab].*").matches(h)
-    val ip = h.split('.').map { it.toIntOrNull() }
-    if (ip.size == 4 && ip.all { it != null && it in 0..255 }) {
-        val (a, b) = ip.map { it!! }
+    if (':' in h) {
+        // By the value of the first group: "fc::1" is 00fc and not one of these ranges.
+        val first = h.substringBefore(':').takeIf { it.length <= 4 }?.toIntOrNull(16) ?: return h == "::1"
+        return first and 0xfe00 == 0xfc00 || first and 0xffc0 == 0xfe80
+    }
+    val labels = h.split('.')
+    // A browser reads a name that ends in a number as an IPv4 address, also "134744072", "0x8.8.8.8" and, in
+    // base 8, "010.8.8.8". Only the usual form is accepted, so that both sides mean the same address.
+    if (Regex("[0-9]+|0x[0-9a-f]*").matches(labels.last())) {
+        if (labels.size != 4 || labels.any { !Regex("0|[1-9][0-9]{0,2}").matches(it) || it.toInt() > 255 }) return false
+        val (a, b) = labels.map { it.toInt() }
         return a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b in 16..31) ||
             (a == 169 && b == 254) || (a == 100 && b in 64..127)
     }
-    return '.' !in h || h == "fritz.box" || localSuffixes.any { h.endsWith(it) }
+    return h.isNotEmpty() && '.' !in h || h == "fritz.box" || localSuffixes.any { h.endsWith(it) }
 }
 
 /** Android asks before an app reaches other devices at home. The phone itself is not one of them. */
 fun needsLocalAccess(url: String): Boolean {
     val host = hostOf(url).orEmpty()
     return isLocalHost(host) && host != "localhost" && host != "::1" && !(host.startsWith("127.") && host.split('.').size == 4)
+}
+
+/** Scheme, host and port of a web address, with the port always written out: "https://nas:443". */
+fun originOf(url: String): String? {
+    val scheme = if (isPlainHttp(url)) "http" else if (url.startsWith("https://", true)) "https" else return null
+    val host = hostOf(url)?.ifEmpty { null } ?: return null
+    return "$scheme://${if (':' in host) "[$host]" else host}:${portOf(url)}"
 }
 
 /** The address without scheme and path: "192.168.0.20:8123". */
@@ -76,6 +90,14 @@ fun plainHttpAllowed(url: String, lookUp: (String) -> List<String>): Boolean {
     val found = runCatching { lookUp(host) }.getOrDefault(emptyList())
     return found.isNotEmpty() && found.all { isLocalHost(it.substringBefore('%')) }
 }
+
+/** Whether this request would send a form, or other data, unencrypted to somewhere outside the home network. */
+fun sendsInTheOpen(method: String, url: String, lookUp: (String) -> List<String>): Boolean =
+    method.uppercase() !in setOf("GET", "HEAD", "OPTIONS") && isPlainHttp(url) && !plainHttpAllowed(url, lookUp)
+
+/** Kinds of links that may open another app, after asking. Anything else could reach into apps nobody thinks of. */
+private val appLinks = setOf("mailto", "tel", "sms", "smsto", "geo", "market", "ssh", "sftp", "vnc", "rdp", "rtsp")
+fun opensInApp(scheme: String?) = scheme?.lowercase() in appLinks
 
 /** A short form that fits under a tile: ".20:8123" for an IP, "nas:5000" for a name. */
 fun shortHost(url: String): String {
