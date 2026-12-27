@@ -85,14 +85,20 @@ You need JDK 21 and the Android SDK with platform 37.2.
 
 [DECISIONS.md](DECISIONS.md) has the reasons behind the technical choices.
 
+## Contributing
+
+Open source. Free for everyone. Issues, ideas and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) first. Report security problems privately, see [SECURITY.md](SECURITY.md).
+
 ## Licence
 
-[Apache License 2.0](LICENSE). See [NOTICE](NOTICE). Third-party components keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[Apache License 2.0](LICENSE): use it, change it and share it. See [NOTICE](NOTICE). Third-party components keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 The pictures show invented addresses. Names and logos of the services in them belong to their owners, who have no connection to this project.
 
 ## Disclaimer
 
-Agentic AI was used to build Tessellators Porch, directed by a person. Testing does not prove that it is free of errors, security problems or behaviour that differs from the description. You use it at your own risk.
+Agentic AI was used to build Porch, directed by a person. This includes code, tests and documents. Testing does not prove that it is free of errors, security problems or behaviour that differs from the description.
 
-The software is provided "as is", without guarantee or warranty of any kind, express or implied. Sections 7 and 8 of the [licence](LICENSE) apply.
+Review and verify the code yourself before you install it, build on it or trust it with your data. You use it at your own risk.
+
+The software is provided "as is", without guarantee or warranty of any kind, express or implied. The authors and contributors are not liable for any claim, damage or loss that comes from the software or its use, as far as the law allows. Sections 7 and 8 of the [licence](LICENSE) apply.
