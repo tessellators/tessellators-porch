@@ -73,7 +73,7 @@ class PagesTest {
         activity = instrumentation.startActivitySync(
             instrumentation.targetContext.packageManager.getLaunchIntentForPackage(instrumentation.targetContext.packageName)!!,
         ) as MainActivity
-        ui { model = ViewModelProvider(activity)[Model::class.java]; model.tiles.clear(); model.store.forgetLogins(); model.store.removePin() }
+        ui { model = ViewModelProvider(activity)[Model::class.java]; model.tiles.clear(); model.store.forgetLogins(); model.store.removePin(); model.lockOn = false; model.locked = false }
     }
 
     @After fun stop() { server.close(); other.close(); ui { activity.finish() } }
