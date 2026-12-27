@@ -1,6 +1,5 @@
 package app.porch
 
-import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,7 +25,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -36,7 +34,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -80,24 +77,7 @@ fun SettingsScreen(model: Model, onForgetCerts: () -> Unit, onSignOut: () -> Uni
             ActionRow(R.drawable.ic_delete, stringResource(R.string.delete_all), stringResource(R.string.delete_all_body), onDeleteAll)
         }
         Section(R.string.section_updates) { Updates(model, onLink) }
-        Section(R.string.section_about) { AboutRows(onLink) { model.licencesOpen = true } }
-    }
-}
-
-@Composable
-fun LicencesScreen(model: Model) {
-    val assets = LocalContext.current.assets
-    val texts = remember {
-        // The overview first, then the full texts.
-        assets.list("licences").orEmpty().sortedBy { it != "THIRD_PARTY_NOTICES.md" }
-            .map { it.removeSuffix(".txt").removeSuffix(".md").replace('_', ' ') to assets.open("licences/$it").bufferedReader().readText() }
-    }
-    BackHandler { model.licencesOpen = false }
-    SettingsPage(stringResource(R.string.about_licences), { model.licencesOpen = false }) {
-        texts.forEach { (name, text) ->
-            Text(name, Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-            Text(text, Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Section(R.string.section_about) { AboutRows(onLink) }
     }
 }
 

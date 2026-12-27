@@ -29,6 +29,7 @@ enum class ProjectLink(@get:StringRes val label: Int, val address: String) {
     Privacy(R.string.about_privacy, "$PROJECT/blob/main/PRIVACY.md"),
     Licence(R.string.about_licence, "$PROJECT/blob/main/LICENSE"),
     Problem(R.string.about_problem, "$PROJECT/issues"),
+    OtherLicences(R.string.about_licences, "$PROJECT/blob/main/THIRD_PARTY_NOTICES.md"),
 }
 
 /** Always the default browser, never another app that claims the link. False if there is none. */
@@ -45,7 +46,7 @@ fun Context.openInBrowser(url: Uri): Boolean {
 }
 
 @Composable
-fun AboutRows(onLink: (String) -> Unit, onLicences: () -> Unit) {
+fun AboutRows(onLink: (String) -> Unit) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         BrandMark(48.dp)
@@ -56,21 +57,20 @@ fun AboutRows(onLink: (String) -> Unit, onLicences: () -> Unit) {
         }
     }
     Text(stringResource(R.string.about_open_source), Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.bodyLarge)
-    ProjectLink.entries.forEach { link -> LinkRow(stringResource(link.label), external = true) { onLink(link.address) } }
-    LinkRow(stringResource(R.string.about_licences), external = false, onLicences)
+    ProjectLink.entries.forEach { link -> LinkRow(stringResource(link.label)) { onLink(link.address) } }
     Text(
         stringResource(R.string.about_built_with), Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
         style = MaterialTheme.typography.bodyMedium, color = quiet,
     )
 }
 
-/** [external] rows leave the app, which the arrow shows and a screen reader says. */
+/** Leaves the app, which the arrow shows and a screen reader says. */
 @Composable
-private fun LinkRow(text: String, external: Boolean, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(onClickLabel = if (external) stringResource(R.string.about_opens_browser) else null, role = Role.Button, onClick = onClick)
+private fun LinkRow(text: String, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.about_opens_browser), role = Role.Button, onClick = onClick)
         .heightIn(min = 48.dp).padding(horizontal = 16.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(text, Modifier.weight(1f).padding(vertical = 8.dp), style = MaterialTheme.typography.bodyLarge)
-    if (external) Glyph(R.drawable.ic_external, modifier = Modifier.padding(start = 16.dp))
+    Glyph(R.drawable.ic_external, modifier = Modifier.padding(start = 16.dp))
 }

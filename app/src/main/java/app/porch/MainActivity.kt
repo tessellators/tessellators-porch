@@ -269,7 +269,6 @@ class MainActivity : ComponentActivity() {
                     exit = slideOutHorizontally(tween(Motion.BASE)) { it / 6 } + fadeOut(tween(Motion.BASE)),
                 ) {
                     SettingsScreen(model, ::forgetCerts, ::signOutEverywhere, ::deleteEverything, ::openLink)
-                    if (model.licencesOpen) LicencesScreen(model)
                 }
                 AnimatedVisibility(
                     isOpen,
