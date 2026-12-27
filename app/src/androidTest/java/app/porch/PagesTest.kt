@@ -73,7 +73,7 @@ class PagesTest {
         activity = instrumentation.startActivitySync(
             instrumentation.targetContext.packageManager.getLaunchIntentForPackage(instrumentation.targetContext.packageName)!!,
         ) as MainActivity
-        ui { model = ViewModelProvider(activity)[Model::class.java]; model.tiles.clear(); model.store.forgetLogins(); model.store.removePin() }
+        ui { model = ViewModelProvider(activity)[Model::class.java]; model.tiles.clear(); model.store.forgetLogins(); model.store.removePin(); model.lockOn = false; model.locked = false }
     }
 
     @After fun stop() { server.close(); other.close(); ui { activity.finish() } }
@@ -240,9 +240,42 @@ class PagesTest {
         ui { model.store.removePin(); model.lockOn = false }
     }
 
-    private fun leaveAndReturn() {
+    /** Away from the screen, nobody asks whether a site is back. On return, its page opens by itself. */
+    @Test fun restsInTheBackground() {
+        val port = ServerSocket(0).use { it.localPort }
+        ui { model.save(Tile("", "Silent", "http://127.0.0.1:$port/"), null) }
+        until("the tile") { tap("Silent") }
+        until("the message", 40) { ui { find(activity.window.decorView) { it is PageView } as PageView? }?.trouble == Trouble.NoAnswer }
+        leave()
+        SystemClock.sleep(1000)
+        val asked = java.util.concurrent.atomic.AtomicInteger()
+        ServerSocket(port).use { late ->
+            thread(isDaemon = true) { runCatching { while (true) late.accept().let { s -> asked.incrementAndGet(); thread(isDaemon = true) { runCatching { serve(s) } } } } }
+            SystemClock.sleep(10_000)
+            assertEquals(0, asked.get())
+            back()
+            until("the page") { js("document.title") == "Board" }
+            // The tiles look every 20 seconds, but not from the background either.
+            ui { model.open = null }
+            until("the tiles") { web() == null }
+            leave()
+            SystemClock.sleep(2000)
+            val before = asked.get()
+            SystemClock.sleep(22_000)
+            assertEquals(before, asked.get())
+            back()
+            until("the next look") { asked.get() > before }
+        }
+    }
+
+    private fun leaveAndReturn() { leave(); back() }
+
+    private fun leave() {
         shell("input keyevent KEYCODE_HOME")
         until("leaving") { !ui { activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) } }
+    }
+
+    private fun back() {
         shell("am start -n ${activity.packageName}/${MainActivity::class.java.name}")
         until("returning") { ui { activity.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED } }
         SystemClock.sleep(500)

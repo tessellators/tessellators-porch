@@ -22,6 +22,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONException
+import java.io.IOException
 import java.util.UUID
 
 /** A question shown inside the app, so it can never float above the lock screen. */
@@ -73,6 +75,13 @@ class Model(app: Application) : AndroidViewModel(app) {
     var asList by mutableStateOf(store.asList)
         private set
     var fromTop by mutableStateOf(store.fromTop)
+        private set
+    var updateChecks by mutableStateOf(store.updateChecks)
+        private set
+    /** A newer version than this one, if a check found it. */
+    var update by mutableStateOf(Version.newer(BuildConfig.VERSION_NAME, store.newestSeen))
+        private set
+    var updateState by mutableStateOf(UpdateState.Idle)
         private set
     var notice by mutableStateOf<String?>(null)
     var offer by mutableStateOf<Offer?>(null)
@@ -183,6 +192,30 @@ class Model(app: Application) : AndroidViewModel(app) {
         atHome = network() == Net.Local
         localAllowed = Build.VERSION.SDK_INT < 37 || getApplication<Application>()
             .checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+    }
+
+    enum class UpdateState { Idle, Checking, Current, Failed }
+
+    fun chooseUpdateChecks(on: Boolean) { updateChecks = on; store.updateChecks = on; updateState = UpdateState.Idle }
+
+    /** True if a check was due and found a newer version. */
+    suspend fun checkForUpdateIfDue(): Boolean =
+        updateChecks && updateCheckDue(store.updateCheckedAt, System.currentTimeMillis()) && checkForUpdate()
+
+    suspend fun checkForUpdate(): Boolean {
+        if (!updateChecks || updateState == UpdateState.Checking) return false
+        updateState = UpdateState.Checking
+        // Failed ones count too, so that a phone without a connection doesn't ask over and over.
+        store.updateCheckedAt = System.currentTimeMillis()
+        var end = UpdateState.Idle
+        try {
+            store.newestSeen = newestRelease()
+            update = Version.newer(BuildConfig.VERSION_NAME, store.newestSeen)
+            end = UpdateState.Current
+        } catch (_: IOException) { end = UpdateState.Failed
+        } catch (_: JSONException) { end = UpdateState.Failed
+        } finally { updateState = end }
+        return end == UpdateState.Current && update != null
     }
 
     enum class Net { None, Mobile, Local }

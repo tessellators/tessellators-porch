@@ -35,6 +35,7 @@ The signing key exists once and never enters the repository. `release.ps1` reads
 - `PageView`: the WebView, sign-ins, certificates, desktop mode. `PageScreen`: what surrounds it. `PageScript`: JavaScript that runs in pages.
 - `SignIns`: which address asks for a browser-style sign-in. `Forget`: the data of deleted pages.
 - `Address`: what counts as home, HTTPS policy. `Net`: is a site up, its icon and name. Both unit tested.
+- `About`: links to the project. `Update`: the optional update check, the only request that is not for a page.
 - `Theme`: colours, type, mark, durations. `Ui`: sheets and fields.
 
 ## Rules

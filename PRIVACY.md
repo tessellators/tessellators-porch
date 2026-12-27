@@ -17,7 +17,7 @@ Android's cloud backup and device transfer are switched off for all of this.
 
 ## What the app sends and to whom
 
-The app connects only to the pages you add and to what these pages load or link to:
+The app connects only to the pages you add and to what these pages load or link to, and to GitHub if you turn on the update check below:
 
 - It asks each page's server whether it is online, while the tiles are on screen.
 - It reads a page's title and icon from its site, or from where the site says its icon is. A page on the internet can't point it to a device in your home network this way, and cookies go only to the page's own address.
@@ -28,9 +28,19 @@ Pages are shown by Android System WebView, a part of the phone that Google maint
 
 "Open in browser", links to other apps, after asking you, and downloads are handed to the browser, app or download service of your phone. If you use a password manager, Android shows it the address of the open page, as in any browser.
 
+The links in the "About" section open pages on GitHub in your browser, only when you tap them.
+
+## Update check
+
+The update check is off until you turn it on. When it is on, the app asks GitHub for the list of releases at most once a day while it is open, and when you tap "Check now".
+
+This is a request to `api.github.com`. GitHub sees your IP address and the name of the app. No information about you, your phone or your pages is part of the request. Nothing is downloaded or installed. GitHub's [privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) applies.
+
+You can turn the check off again in the settings.
+
 ## Permissions
 
-- Internet access (`INTERNET`): to open your pages.
+- Internet access (`INTERNET`): to open your pages, and for the update check if you turn it on.
 - Network state (`ACCESS_NETWORK_STATE`): to say whether you are offline or away from home.
 - Local network (`ACCESS_LOCAL_NETWORK`): to reach devices at home. Android asks you first.
 
