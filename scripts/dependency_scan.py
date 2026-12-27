@@ -1,7 +1,6 @@
 """Looks up every library of the release app in the public vulnerability database osv.dev.
 
 Reads the output of `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`.
-Works without GitHub's own scanners, which a private repository may not have.
 Only the names and versions of public libraries are sent.
 """
 import json

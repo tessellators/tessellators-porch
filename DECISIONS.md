@@ -20,7 +20,7 @@ One line per non-obvious choice. Newest at the bottom.
 - The page handle is 32 dp wide instead of 48 (`DES-35`): it lies over the page and would block its right edge. The back gesture does the same job.
 - A page's icon may be an SVG. It is parsed in the app, but bounded in size and without scripts or external files (`SEC-14`).
 - Password fields use the text field with a visual transformation, which Compose marks as deprecated, until its successor has a settled look in Material.
-- Emulator tests are started by hand or run on a developer's machine: a private repository pays for every minute (`DEV-27`).
-- The releases up to 0.2.1-beta were built and signed on a developer's machine (`DEV-30`), before the release workflow had its signing key. 0.1.0 and 0.1.1 are the former 1.0 and 1.1, renamed so that the numbers rise. Their code came before this repository.
+- The releases up to 0.2.1-beta were built and signed on a developer's machine, 0.2.2-beta by a workflow on GitHub. 0.1.0 and 0.1.1 are the former 1.0 and 1.1, renamed so that the numbers rise. Their code came before this repository.
 - Google Safe Browsing and the WebView's usage statistics are off, because nobody but the pages themselves should learn which pages someone opens. The WebView is part of the phone and still contacts Google for its own settings and fonts, which an app cannot stop. The price is no warning about dangerous sites, so addresses come only from the user.
 - Addresses are saved unencrypted in the app's private storage. If the hardware key were ever lost, encrypted ones would be gone, and a sign-in in front of an address is cut off before saving.
+- Checks and releases run on the maintainer's PC, not on GitHub (`DEV-25`, `DEV-30`), and dependencies are scanned and updated by hand before each release, at least once a month (`DEV-15`, `SEC-22`).
