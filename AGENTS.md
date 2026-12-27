@@ -15,19 +15,21 @@ Read PRINCIPLES.md there before designing a feature, then only the file the task
 ## Commands
 
 - Fast check: `./gradlew testDebugUnitTest lintDebug`
-- Everything CI builds: `./gradlew assembleDebug testDebugUnitTest lintDebug assembleRelease`
+- Everything that has to pass before a merge, on Windows: `.\scripts\check.ps1`. With `-Device` also the tests on the device `ANDROID_SERIAL`, or else on the emulator `-Avd` (default `porch`).
 - Pictures of every screen: `./gradlew testDebugUnitTest --tests '*ScreensTest'` draws them into `app/build/screens`. Look at them after every visual change. `-Dicons=<folder>` adds site icons.
 - Real pages on a device or emulator: `./gradlew connectedDebugAndroidTest`
-- Needs JDK 21 and Android platform 37.2.
+- Needs JDK 21, Android platform 37.2, Git for Windows and Python. The scripts take `JAVA_HOME`, `ANDROID_HOME` and `ANDROID_AVD_HOME`, or `jdk.dir`, `sdk.dir` and `avd.dir` from `local.properties`.
 
 ## Release
 
 1. Raise `porch.version` in `gradle.properties` and complete `CHANGELOG.md`. Versions end in `-beta`. Fixes bump PATCH.
-2. Once CI on `main` is green, push the tag `v<version>`. The release workflow makes a **draft** with the signed APK and its checksum.
-3. To test the signing without a release, start the "Release" workflow by hand.
-4. A person checks the draft and publishes it. Never replace a file in a published release.
+2. Merge, run `.\scripts\check.ps1` on `main`, then push the tag `v<version>`.
+3. Run `.\scripts\release.ps1`. It builds the tag in a fresh clone, signs and checks the APK, and makes a **draft** release with the APK and `SHA256SUMS.txt`. `-DryRun` does everything except the release.
+4. A person checks the draft and publishes it. Never replace a file in a published release. Fix mistakes with a new version.
 
-The signing key never enters the repository. CI reads `PORCH_KEYSTORE_BASE64`, `PORCH_KEYSTORE_PASSWORD`, `PORCH_KEY_ALIAS` and `PORCH_KEY_PASSWORD` from its secrets. A local signed build reads the same names, with `PORCH_KEYSTORE_FILE` as a path, from environment variables or `local.properties`.
+GitHub Actions are off. Look for library updates by hand before each release and at least once a month; `check.ps1` looks up known vulnerabilities.
+
+The signing key exists once and never enters the repository. `release.ps1` reads `porch.keystore` and `password.txt` from `signing/`, which git ignores. A signed build without the script reads `PORCH_KEYSTORE_FILE`, `PORCH_KEYSTORE_PASSWORD`, `PORCH_KEY_ALIAS` and `PORCH_KEY_PASSWORD` from environment variables or `local.properties`.
 
 ## Map (`app/src/main/java/app/porch`)
 
