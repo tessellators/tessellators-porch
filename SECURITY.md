@@ -16,8 +16,11 @@ Only the latest release gets fixes.
 - A certificate that no authority signed is accepted only after you agree, and only for that one address and port. For names on the internet the question is a warning. An address that has once shown a valid certificate is refused with any other, until you tap "Forget certificates".
 - Porch blocks unencrypted requests to addresses outside your home network, but it can't see where a server redirects the parts of a page.
 - Downloads run in Android's own service, after you agree. Porch does not check files, and it can't see where a server sends that service on to.
-- The PIN keeps people away who hold your unlocked phone. It does not replace the phone's own lock.
-- Porch does not warn about dangerous sites. Add only pages you trust.
+- Porch asks your home addresses whether they are online in every network the phone is in, also over mobile data without a VPN. In another network, another device may have the same address, including addresses from `100.64.0.0` to `100.127.255.255`, which VPNs and mobile providers both use.
+- The PIN keeps people away who hold your unlocked phone. It does not replace the phone's own lock. The PIN screen shows how many digits the PIN has, so that it can open without an extra tap. Longer is safer.
+- Porch does not warn about dangerous sites, because Google Safe Browsing is off: nobody but the pages themselves should learn which pages you open. Add only pages you trust.
+- Certificate authorities that you installed on the phone yourself are trusted, so that a private one for your home works. Whoever holds the key of such an authority can pose as any site.
+- Cookies and page data are in the app's private storage, without extra encryption by the app. The phone's own encryption protects them.
 
 ## Check a download
 
