@@ -53,6 +53,11 @@ class Model(app: Application) : AndroidViewModel(app) {
     var pinTask by mutableStateOf<PinTask?>(null)
     var lockOn by mutableStateOf(store.lockOn)
     var lockAfter by mutableIntStateOf(store.lockAfter)
+    /**
+     * When the user left, in time since the phone started, which nobody can turn back. Kept here, because Android
+     * can make the activity anew while the app is in the background.
+     */
+    var leftAt: Long? = null
 
     val tiles = mutableStateListOf<Tile>().apply { addAll(store.tiles) }
     val icons = mutableStateMapOf<String, TileIcon>()

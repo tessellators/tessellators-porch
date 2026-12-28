@@ -25,6 +25,7 @@ import androidx.activity.viewModels
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,11 +36,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -80,6 +84,8 @@ class MainActivity : ComponentActivity() {
         model.refreshNetwork()
         root = ComposeView(this).apply { setContent { App() } }
         setContentView(root)
+        // Made anew without a note of when the user left: better ask once too often.
+        if (savedInstanceState != null && model.lockOn && model.leftAt == null) lock()
     }
 
     override fun onStart() {
@@ -111,18 +117,15 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    /** When the user left, in time since the phone started, which nobody can turn back. */
-    private var leftAt: Long? = null
-
     private fun left() {
         if (!model.lockOn || model.locked) return
-        if (leftAt == null) leftAt = SystemClock.elapsedRealtime()
+        if (model.leftAt == null) model.leftAt = SystemClock.elapsedRealtime()
         if (model.lockAfter == 0) lock()
     }
 
     private fun returned() {
-        val away = SystemClock.elapsedRealtime() - (leftAt ?: return)
-        leftAt = null
+        val away = SystemClock.elapsedRealtime() - (model.leftAt ?: return)
+        model.leftAt = null
         if (model.lockOn && locksAfter(away, model.lockAfter)) lock()
     }
 
@@ -145,7 +148,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun open(tile: Tile, dark: Boolean) {
-        if (page != null) return
+        if (page != null || model.locked) return
         if (!model.localAllowed && needsLocalAccess(tile.url)) allowLocal()
         page = PageView(this, model, tile, dark).also {
             it.onPickFiles = { params, done ->
@@ -251,7 +254,12 @@ class MainActivity : ComponentActivity() {
                     page?.back() != true -> home()
                 }
             }
-            Box(if (covered) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize()) {
+            // A covered control must not react to a keyboard either, so nothing below gets the focus or a key.
+            val focus = LocalFocusManager.current
+            LaunchedEffect(covered) { if (covered) focus.clearFocus(force = true) }
+            val out = Modifier.fillMaxSize().onPreviewKeyEvent { covered }
+                .focusProperties { onEnter = { if (covered) cancelFocusChange() } }.focusGroup()
+            Box(if (covered) out.clearAndSetSemantics {} else out) {
                 Box(if (isOpen || model.settingsOpen) Modifier.clearAndSetSemantics {} else Modifier) {
                     HomeScreen(
                         model,
@@ -314,7 +322,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun finishAsk(ask: Ask, yes: Boolean, values: List<String>) {
-        if (!model.asks.remove(ask)) return
+        if (model.locked || !model.asks.remove(ask)) return
         ask.onResult(yes, values.ifEmpty { ask.fields.map { it.value } })
     }
 

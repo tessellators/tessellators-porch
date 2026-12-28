@@ -1,5 +1,6 @@
 package app.porch
 
+import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -65,7 +66,7 @@ fun PageScreen(model: Model, page: PageView, onHome: () -> Unit, onAllow: () -> 
             Box(Modifier.fillMaxWidth(progress).height(4.dp).background(MaterialTheme.colorScheme.primary))
         }
 
-        page.fullView?.let { v -> AndroidView({ v }, Modifier.fillMaxSize().background(Color.Black)) }
+        page.fullView?.let { v -> AndroidView({ v }, Modifier.fillMaxSize().background(Color.Black), update = { it.visibility = if (model.locked) View.INVISIBLE else View.VISIBLE }) }
         if (page.fullView == null) {
             PageControls(
                 model.store.handleY, { model.store.handleY = it }, page.address, page.tile.desktop, model.fullScreen,
