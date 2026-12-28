@@ -21,6 +21,10 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 
 - The interface that Porch uses for sign-ins and pull to refresh is now there only for your own pages and sites with a remembered sign-in. On other sites, use "Reload" instead of pulling down. Android's web view still tells sites the app's name, which Porch can't switch off yet.
 
+### Known problems
+
+- On Android 17, a download from an address at home doesn't finish. Version 0.3.0-beta has the same problem. Downloads from the internet work. The next version is meant to fix this.
+
 ## [0.3.0-beta] - 2026-12-27
 
 ### Security
