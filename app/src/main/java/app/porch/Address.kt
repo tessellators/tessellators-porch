@@ -110,6 +110,13 @@ fun certStep(host: String, print: String, trusted: String?, wasValid: Boolean): 
     else -> CertStep.Ask
 }
 
+/**
+ * Whether a saved sign-in may be filled in without asking: over HTTPS, where the certificate proves who gets it, or
+ * at the very address of the open page's tile.
+ */
+fun fillsUnasked(origin: String, tileUrl: String): Boolean =
+    origin.startsWith("https://", true) || originOf(origin).let { it != null && it == originOf(tileUrl) }
+
 /** Kinds of links that may open another app, after asking. Anything else could reach into apps nobody thinks of. */
 private val appLinks = setOf("mailto", "tel", "sms", "smsto", "geo", "market", "ssh", "sftp", "vnc", "rdp", "rtsp")
 fun opensInApp(scheme: String?) = scheme?.lowercase() in appLinks

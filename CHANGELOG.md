@@ -10,6 +10,8 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 - While the PIN screen is up, a connected keyboard reaches nothing behind it.
 - A site that has shown a valid certificate can't switch to one of its own any more. "Forget certificates" allows it again.
 - For addresses on the internet, the question about an own certificate is now a clear warning.
+- A remembered sign-in is filled in by itself only at the page's own address or over HTTPS. At other addresses at home, Porch asks first.
+- A sign-in in the browser's own style is sent by itself only to the page on screen, not to what the page embeds.
 
 ## [0.3.0-beta] - 2026-12-27
 

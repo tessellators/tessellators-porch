@@ -22,7 +22,7 @@ The app connects only to the pages you add and to what these pages load or link 
 - It asks each page's server whether it is online, while the tiles are on screen.
 - It reads a page's title and icon from its site, or from where the site says its icon is. A page on the internet can't point it to a device in your home network this way, and cookies go only to the page's own address.
 - It opens the page. From there on, the site sees what any browser sends, and its privacy policy applies.
-- It hands a remembered sign-in only to the same address it was saved for: same protocol, name and port. If Porch can't tell which address asks, it asks you.
+- It hands a remembered sign-in only to the same address it was saved for: same protocol, name and port. It does so by itself only at the address of the page you opened, or over HTTPS, and asks you otherwise. If Porch can't tell which address asks, it asks you.
 
 Pages are shown by Android System WebView, a part of the phone that Google maintains. Porch switches off its usage statistics and Safe Browsing, which checks visited addresses with Google. This means that Porch does not warn about dangerous sites. As in every app that shows web pages, the WebView still talks to Google Play services on the phone, and may fetch its own settings and fonts from Google. Porch passes nothing to it but the page to open.
 

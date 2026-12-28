@@ -174,6 +174,30 @@ class PagesTest {
         shot("sign-in-filled")
     }
 
+    /** The page leads to another service at home, whose sign-in is saved too. */
+    @Test fun asksBeforeFillingInElsewhere() {
+        val there = "http://127.0.0.1:${other.localPort}"
+        ui { model.store.saveLogin(there, "sam", "example-only") }
+        open("/")
+        js("location.href = '$there/login'")
+        until("the question") { ui { model.asks.any { it.title == activity.getString(R.string.fill_title, "127.0.0.1:${other.localPort}") } } }
+        assertEquals("", js("document.querySelector('[name=pass]').value"))
+        shot("sign-in-elsewhere")
+        until("filling in") { tap(text(R.string.fill)) }
+        until("the filled form") { js("document.querySelector('[name=pass]').value") == "example-only" }
+    }
+
+    /** What the page embeds asks for a sign-in that is saved, but only the page itself gets one unasked. */
+    @Test fun asksBeforeSigningInAnEmbeddedPage() {
+        val there = "http://127.0.0.1:${other.localPort}"
+        ui { model.store.saveLogin(authKey(there, "Area"), "sam", "example-only"); model.tiles += Tile("own", "Own", there) }
+        open("/")
+        js("document.body.append(Object.assign(document.createElement('iframe'), { src: '$there/private' }))")
+        until("the question") { ui { model.asks.isNotEmpty() } }
+        assertTrue(leaked.toString(), leaked.isNotEmpty() && leaked.all { it == "asked" })
+        until("cancelling") { tap(text(R.string.cancel)) }
+    }
+
     @Test fun handsASignInOnlyToItsOwnPort() {
         ui { model.store.saveLogin(authKey("http://127.0.0.1:${server.localPort}", "Area"), "sam", "example-only") }
         open("/private", "Private")

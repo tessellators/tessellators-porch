@@ -12,7 +12,7 @@ Only the latest release gets fixes.
 
 ## Know the limits
 
-- Plain HTTP at home is not encrypted, and an address such as `192.168.0.10` can belong to another device in another network. A remembered sign-in is filled in there too, if the port is the same. Use HTTPS where you can, and do not open plain HTTP pages in networks you do not trust.
+- Plain HTTP at home is not encrypted, and an address such as `192.168.0.10` can belong to another device in another network. While its page is open, a remembered sign-in is filled in there too, if the port is the same. At any other plain HTTP address, Porch asks first. Use HTTPS where you can, and do not open plain HTTP pages in networks you do not trust.
 - A certificate that no authority signed is accepted only after you agree, and only for that one address and port. For names on the internet the question is a warning. An address that has once shown a valid certificate is refused with any other, until you tap "Forget certificates".
 - The PIN keeps people away who hold your unlocked phone. It does not replace the phone's own lock.
 - Porch does not warn about dangerous sites. Add only pages you trust.

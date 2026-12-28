@@ -76,6 +76,8 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
     private var firstTouch = false
 
     private var triedLogin: Triple<String, String, String>? = null
+    /** Other addresses at home where the user agreed to fill in the saved sign-in, for as long as this page is open. */
+    private val mayFill = mutableSetOf<String>()
     private val askers = Askers()
     /** Addresses whose certificate no authority vouched for while this page was open. */
     private val unproven = mutableSetOf<String>()
@@ -307,8 +309,13 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         when (m.optString("t")) {
             "form" -> {
                 triedLogin = null // The form is back, so the last try failed.
-                store.login(origin)?.let { (user, pass) ->
-                    reply.postMessage(JSONObject().put("user", user).put("pass", pass).toString())
+                val (user, pass) = store.login(origin) ?: return
+                fun fill() = reply.postMessage(JSONObject().put("user", user).put("pass", pass).toString())
+                if (origin in mayFill || fillsUnasked(origin, tile.url)) { fill(); return }
+                val title = str(R.string.fill_title, hostAndPort(origin))
+                if (model.asks.any { it.title == title }) return
+                model.asks += Ask(title, str(R.string.fill_body), str(R.string.fill), str(R.string.not_now), detail = origin) { yes, _ ->
+                    if (yes) { mayFill += origin; fill() }
                 }
             }
             "tried" -> triedLogin = Triple(origin, m.optString("user"), m.optString("pass"))
@@ -430,9 +437,8 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             val asker = askers.whoAsks(host)
             val key = asker?.let { authKey(it, realm) }
             val saved = key?.let(store::login)
-            // A page from elsewhere can't fetch a saved sign-in, only the asking site itself and the user's own pages.
-            val own = asker == askers.page || model.tiles.any { originOf(it.url) == askers.page }
-            if (saved != null && own && handler.useHttpAuthUsernamePassword()) { handler.proceed(saved.first, saved.second); return }
+            // Only the page in front of the user gets a saved sign-in unasked, not what it embeds.
+            if (saved != null && asker == askers.page && handler.useHttpAuthUsernamePassword()) { handler.proceed(saved.first, saved.second); return }
             loading?.cancel()
             model.asks += Ask(
                 str(R.string.sign_in_title, asker?.let(::hostAndPort) ?: host),
