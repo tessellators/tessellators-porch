@@ -33,3 +33,6 @@ One line per non-obvious choice. Newest at the bottom.
 - "Open source licences" opens the list in the repository instead of a screen in the app. The APK still carries the texts in `assets/licences`, because their terms ask for it.
 - An address that has shown a valid certificate accepts no other (like HSTS in a browser), and a public name gets a warning instead of the calm question. The name alone decides what is public: whoever runs the network also answers the look-up.
 - A saved sign-in is filled in unasked only over HTTPS or at the open tile's own address. Plain HTTP proves nothing about who answers, so one open page must not lead to the sign-ins of the others.
+- Only pages at the address of a tile or a saved sign-in, on the open tile's host or on names next to it can talk to the app (`mayTalk`). The list is fixed when a page opens, because the WebView crashes if it changes while a page loads. Elsewhere, pull to refresh is off, "Reload" does the job, and Porch doesn't offer to remember a sign-in.
+- Mixed content is refused entirely, also pictures. A dashboard on HTTPS that shows a camera over HTTP has to serve it over HTTPS too.
+- The WebView's `X-Requested-With` header names the app. androidx.webkit 1.18.0 has a setting against it, but keeps it for its own use, and WebView 145 doesn't support it. Look again with each update of the library.

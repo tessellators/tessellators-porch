@@ -56,6 +56,10 @@
     <string name="open_app_body">This page wants to open a link in another app:</string>
     <string name="open_app">Open</string>
     <string name="download_unsupported">This download only works in the browser</string>
+    <string name="download_title">Download this file?</string>
+    <string name="download_body">From %1$s</string>
+    <string name="download_body_size">From %1$s, %2$s</string>
+    <string name="download">Download</string>
     <string name="downloading">Downloading %1$s</string>
 
     <!-- Trouble -->

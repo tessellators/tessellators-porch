@@ -10,6 +10,7 @@ import android.net.Uri
 import android.net.http.SslError
 import android.os.Environment
 import android.os.SystemClock
+import android.text.format.Formatter
 import android.view.ContextThemeWrapper
 import android.view.MotionEvent
 import android.view.View
@@ -46,6 +47,9 @@ import java.io.ByteArrayInputStream
 /** Why a page isn't showing. */
 enum class Trouble { NoNetwork, Away, Blocked, NoAnswer, UnknownName, Untrusted, Invalid, Insecure, Crashed }
 
+/** What a file app handed over, without direct paths: those could name a file in Porch's own storage. */
+fun onlyShared(files: Array<Uri>?): Array<Uri>? = files?.filter { it.scheme == "content" }?.toTypedArray()?.ifEmpty { null }
+
 /** One open page: a WebView, its pull-to-refresh frame and what the UI needs to know about it. */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
 class PageView(private val activity: Activity, private val model: Model, tile: Tile, private val dark: Boolean) : SwipeRefreshLayout(activity) {
@@ -79,6 +83,8 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
     /** Other addresses at home where the user agreed to fill in the saved sign-in, for as long as this page is open. */
     private val mayFill = mutableSetOf<String>()
     private val askers = Askers()
+    /** Names outside the usual local ones that turned out to be at home. */
+    private val plainHosts = mutableSetOf<String>()
     /** Addresses whose certificate no authority vouched for while this page was open. */
     private val unproven = mutableSetOf<String>()
     private val certAsks = mutableMapOf<String, MutableList<SslErrorHandler>>()
@@ -116,7 +122,9 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
-            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            allowContentAccess = false
+            allowFileAccess = false
             useWideViewPort = true
             loadWithOverviewMode = true
             builtInZoomControls = true
@@ -125,17 +133,20 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         }
         // Home dashboards embed each other. Elsewhere, cookies of third parties are mostly tracking.
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, isLocalHost(hostOf(tile.url).orEmpty()))
-        WebViewCompat.addWebMessageListener(w, "porchApp", setOf("*")) { _, message, origin, isMainFrame, reply ->
-            // Any page can send anything here.
+        // Pages elsewhere don't even see that there is an app. The list can't grow later: the WebView crashes if it
+        // changes while a page loads.
+        val own = mayTalk(tile.url, model.tiles.map { it.url } + store.loginOrigins)
+        WebViewCompat.addWebMessageListener(w, "porchApp", own) { _, message, origin, isMainFrame, reply ->
+            // A page can send anything here.
             val data = message.data?.takeIf { it.length < 4000 }?.let { runCatching { JSONObject(it) }.getOrNull() }
             if (data != null) onPageMessage(data, origin.toString(), isMainFrame, reply)
         }
-        WebViewCompat.addDocumentStartJavaScript(w, PAGE_SCRIPT, setOf("*"))
+        WebViewCompat.addDocumentStartJavaScript(w, PAGE_SCRIPT, own)
         phoneAgent = w.settings.userAgentString
         applyDesktop(w)
         w.webViewClient = Client()
         w.webChromeClient = Chrome()
-        w.setDownloadListener { url, agent, disposition, mime, _ -> download(url, agent, disposition, mime) }
+        w.setDownloadListener { url, agent, disposition, mime, size -> download(url, agent, disposition, mime, size) }
         if (!visible.value) w.onPause()
         holder.addView(w, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
@@ -190,8 +201,6 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
 
     private var upgraded = ""
     private var upgradedAt = 0L
-    /** Names outside the usual local ones that turned out to be at home. */
-    private val plainHosts = mutableSetOf<String>()
 
     fun reload() {
         val w = web
@@ -288,16 +297,33 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         web = null
     }
 
-    private fun download(url: String, agent: String, disposition: String?, mime: String?) {
-        if (!url.startsWith("http")) { model.say(activity.getString(R.string.download_unsupported)); return }
-        val name = URLUtil.guessFileName(url, disposition, mime)
+    /** Asks, and hands the file to Android's download service. */
+    private fun download(url: String, agent: String, disposition: String?, mime: String?, size: Long) {
+        if (!url.startsWith("http")) { model.say(str(R.string.download_unsupported)); return }
+        val page = address
+        scope.launch {
+            val safe = safeUrl(url)
+            // Without invisible characters, which can make the end of a name look like another.
+            val name = URLUtil.guessFileName(safe, disposition, mime).replace(Regex("[\\p{Cc}\\p{Cf}]"), "")
+            val title = str(R.string.download_title)
+            if (model.asks.any { it.title == title }) return@launch
+            val body = if (size > 0) str(R.string.download_body_size, hostAndPort(safe), Formatter.formatShortFileSize(activity, size))
+            else str(R.string.download_body, hostAndPort(safe))
+            model.asks += Ask(title, body, str(R.string.download), str(R.string.cancel), detail = name) { yes, _ ->
+                if (yes) fetch(safe, page, name, agent, mime)
+            }
+        }
+    }
+
+    private fun fetch(url: String, page: String, name: String, agent: String, mime: String?) {
         val request = DownloadManager.Request(Uri.parse(url)).setMimeType(mime).setTitle(name)
             .addRequestHeader("User-Agent", agent)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
-        CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
+        // The service repeats these wherever it is sent, so they go along only to the address of the page itself.
+        if (sameOrigin(url, page)) CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
         activity.getSystemService(DownloadManager::class.java).enqueue(request)
-        model.say(activity.getString(R.string.downloading, name))
+        model.say(str(R.string.downloading, name))
     }
 
     // Sign-ins
@@ -352,8 +378,8 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             val url = request.url.toString()
             if (request.isForMainFrame) askers.opens(url) else askers.requests(url)
-            // Forms are sent without asking shouldOverrideUrlLoading.
-            if (!sendsInTheOpen(request.method, url, ::lookUp)) return null
+            // Forms, and what a page is made of, are loaded without asking shouldOverrideUrlLoading.
+            if (!goesInTheOpen(url, ::lookUp)) return null
             if (request.isForMainFrame) scope.launch { fail(url, Trouble.Insecure) }
             return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
         }

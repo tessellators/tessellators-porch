@@ -91,9 +91,11 @@ fun plainHttpAllowed(url: String, lookUp: (String) -> List<String>): Boolean {
     return found.isNotEmpty() && found.all { isLocalHost(it.substringBefore('%')) }
 }
 
-/** Whether this request would send a form, or other data, unencrypted to somewhere outside the home network. */
-fun sendsInTheOpen(method: String, url: String, lookUp: (String) -> List<String>): Boolean =
-    method.uppercase() !in setOf("GET", "HEAD", "OPTIONS") && isPlainHttp(url) && !plainHttpAllowed(url, lookUp)
+/** Whether this request would go unencrypted to somewhere outside the home network. */
+fun goesInTheOpen(url: String, lookUp: (String) -> List<String>): Boolean = isPlainHttp(url) && !plainHttpAllowed(url, lookUp)
+
+/** Whether [url] is at the same address as [page]: same protocol, name and port. */
+fun sameOrigin(url: String, page: String): Boolean = originOf(url).let { it != null && it == originOf(page) }
 
 /** What to do about a certificate that no authority vouches for. */
 enum class CertStep { Accept, Refuse, Ask, AskChanged, Warn }
@@ -116,6 +118,22 @@ fun certStep(host: String, print: String, trusted: String?, wasValid: Boolean): 
  */
 fun fillsUnasked(origin: String, tileUrl: String): Boolean =
     origin.startsWith("https://", true) || originOf(origin).let { it != null && it == originOf(tileUrl) }
+
+/**
+ * The addresses whose pages may talk to the app, in the form the WebView takes: the page of the tile, its host with
+ * and without encryption, the names next to it, such as "auth.example.com" for "grafana.example.com", and [others].
+ */
+fun mayTalk(tileUrl: String, others: List<String>): Set<String> {
+    val rules = (others + tileUrl).mapNotNullTo(mutableSetOf(), ::originOf)
+    val host = hostOf(tileUrl)?.ifEmpty { null } ?: return rules
+    val name = if (':' in host) "[$host]" else host
+    rules += listOf("http://$name", "https://$name")
+    val parent = host.substringAfter('.', "")
+    if (parent.isEmpty() || ':' in host || host.last().isDigit()) return rules
+    if (isLocalHost(host)) rules += listOf("http://*.$parent", "https://*.$parent")
+    else if ('.' in parent) rules += listOf("https://$parent", "https://*.$parent")
+    return rules
+}
 
 /** Kinds of links that may open another app, after asking. Anything else could reach into apps nobody thinks of. */
 private val appLinks = setOf("mailto", "tel", "sms", "smsto", "geo", "market", "ssh", "sftp", "vnc", "rdp", "rtsp")

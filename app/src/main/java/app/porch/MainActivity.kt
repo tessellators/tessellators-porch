@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(it.resultCode, it.data))
+        fileCallback?.onReceiveValue(onlyShared(WebChromeClient.FileChooserParams.parseResult(it.resultCode, it.data)))
         fileCallback = null
     }
 

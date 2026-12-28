@@ -12,6 +12,13 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 - For addresses on the internet, the question about an own certificate is now a clear warning.
 - A remembered sign-in is filled in by itself only at the page's own address or over HTTPS. At other addresses at home, Porch asks first.
 - A sign-in in the browser's own style is sent by itself only to the page on screen, not to what the page embeds.
+- Downloads show their name, address and size, and ask first. Cookies go along only to the address of the page itself, and a download from outside your home network is always encrypted.
+- HTTPS pages can't load unencrypted parts any more, and no page can load unencrypted parts from outside your home network.
+- A file app can't hand Porch's own files to a page.
+
+### Privacy
+
+- The interface that Porch uses for sign-ins and pull to refresh is now there only for your own pages and sites with a remembered sign-in. On other sites, use "Reload" instead of pulling down. Android's web view still tells sites the app's name, which Porch can't switch off yet.
 
 ## [0.3.0-beta] - 2026-12-27
 

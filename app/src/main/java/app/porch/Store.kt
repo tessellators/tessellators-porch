@@ -169,6 +169,8 @@ class Store(context: Context) {
     }
     fun saveLogin(key: String, user: String, password: String) =
         prefs.edit().putString("login|$key", encrypt(JSONArray().put(user).put(password).toString())).apply()
+    /** Every page address with a saved sign-in. */
+    val loginOrigins get() = prefs.all.keys.filter { it.startsWith("login|http") }.mapNotNull { originOf(it.removePrefix("login|")) }
     fun forgetLogins() = removeAll("login|")
 
     private fun removeAll(prefix: String, which: (String) -> Boolean = { true }) = prefs.edit().run {
