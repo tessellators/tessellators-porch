@@ -54,10 +54,20 @@ class StoreTest {
     }
 
     @Test fun forgetsOneHostOnly() {
-        val stay = setOf("login|https://pi:1", "cert|pi:443", "cert|nas.example.com:443", "tiles")
-        prefs.edit().apply { (stay + setOf("login|https://nas:8123", "login|" + authKey("http://nas:80", "A"), "cert|nas:8006")).forEach { putString(it, "x") } }.commit()
+        val stay = setOf("login|https://pi:1", "cert|pi:443", "cert|nas.example.com:443", "valid|pi:443", "tiles")
+        prefs.edit().apply { (stay + setOf("login|https://nas:8123", "login|" + authKey("http://nas:80", "A"), "cert|nas:8006", "valid|nas:443")).forEach { putString(it, "x") } }.commit()
         Store(context).forgetHost("nas")
         assertEquals(stay, prefs.all.keys)
+    }
+
+    @Test fun aValidCertificateReplacesAnAcceptedOne() {
+        val store = Store(context)
+        store.trustCert("nas:443", "AA"); store.trustCert("nas:8006", "BB")
+        store.sawValid("nas:443")
+        assertTrue(store.wasValid("nas:443")); assertNull(store.trustedCert("nas:443"))
+        assertFalse(store.wasValid("nas:8006")); assertEquals("BB", store.trustedCert("nas:8006"))
+        store.forgetCerts()
+        assertFalse(store.wasValid("nas:443")); assertNull(store.trustedCert("nas:8006"))
     }
 
     @Test fun aDeletedPageIsForgottenOnceUndoIsGone() {

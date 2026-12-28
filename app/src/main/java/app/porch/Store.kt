@@ -143,7 +143,13 @@ class Store(context: Context) {
 
     fun trustedCert(hostPort: String): String? = prefs.getString("cert|$hostPort", null)
     fun trustCert(hostPort: String, fingerprint: String) = prefs.edit().putString("cert|$hostPort", fingerprint).apply()
-    fun forgetCerts() = removeAll("cert|")
+    fun forgetCerts() { removeAll("cert|"); removeAll("valid|") }
+
+    /** Whether this address has shown a certificate that is valid everywhere. From then on, only such a one will do. */
+    fun wasValid(hostPort: String) = prefs.contains("valid|$hostPort")
+    fun sawValid(hostPort: String) {
+        if (!wasValid(hostPort)) prefs.edit().putBoolean("valid|$hostPort", true).remove("cert|$hostPort").apply()
+    }
 
     /** Addresses of deleted pages whose data still has to go. */
     var deleted: Set<String>
@@ -153,7 +159,7 @@ class Store(context: Context) {
     /** Deletes the sign-ins and certificates of [host], on all its ports. */
     fun forgetHost(host: String) {
         removeAll("login|") { isKeyOf(it, host) }
-        removeAll("cert|") { it.substringBeforeLast(':') == host }
+        for (kind in listOf("cert|", "valid|")) removeAll(kind) { it.substringBeforeLast(':') == host }
     }
 
     // Sign-ins, encrypted. The key is a page origin or an HTTP auth realm.

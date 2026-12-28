@@ -71,6 +71,8 @@
     <string name="trouble_unknown_body">No device or site goes by this name. Check the address or use the IP.</string>
     <string name="trouble_untrusted_title">%1$s isn\'t trusted</string>
     <string name="trouble_untrusted_body">Its certificate wasn\'t accepted. Try again to see it once more.</string>
+    <string name="trouble_invalid_title">%1$s can\'t prove who it is</string>
+    <string name="trouble_invalid_body">It had a valid certificate before and now shows another one. Someone in this network may be in between, or the certificate has expired. If you changed it yourself, tap “Forget certificates” in the settings.</string>
     <string name="trouble_insecure_title">%1$s isn\'t encrypted</string>
     <string name="trouble_insecure_body">Porch opens unencrypted pages only on your own network.</string>
     <string name="trouble_crashed_title">%1$s stopped</string>
@@ -86,6 +88,9 @@
     <string name="trust_body">It uses its own certificate, which is normal at home. Porch then accepts only this one.</string>
     <string name="trust_changed_title">%1$s has a new certificate</string>
     <string name="trust_changed_body">It isn\'t the one you trusted before. That is expected after a renewal or a new installation. If nothing changed, don\'t trust it.</string>
+    <string name="trust_warn_title">%1$s may not be genuine</string>
+    <string name="trust_warn_body">No authority vouches for its certificate, which is unusual for an address on the internet. Someone in this network may be in between and read your passwords. Go on only if you made this certificate yourself and the SHA-256 value matches.</string>
+    <string name="trust_anyway">Trust anyway</string>
     <string name="trust">Trust</string>
     <string name="dont_trust">Don\'t trust</string>
     <string name="certificate_details">Issued by %1$s\nValid until %2$s\nSHA-256 %3$s</string>
@@ -143,7 +148,7 @@
     <string name="lock_off">App lock is off</string>
     <string name="section_privacy">Privacy</string>
     <string name="forget_certificates">Forget certificates</string>
-    <string name="forget_certificates_body">Asks again about every site with its own certificate</string>
+    <string name="forget_certificates_body">Asks again about sites with their own certificate, also where a valid one was seen</string>
     <string name="certificates_forgotten">Certificates forgotten</string>
     <string name="sign_out">Sign out everywhere</string>
     <string name="sign_out_body">Deletes remembered passwords, cookies and page data</string>

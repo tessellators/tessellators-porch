@@ -2,6 +2,8 @@ package app.porch
 
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -266,6 +268,49 @@ class PagesTest {
             back()
             until("the next look") { asked.get() > before }
         }
+    }
+
+    /** The same small server with a certificate that it made itself. */
+    private fun ownCertificate(): ServerSocket {
+        val alias = "porch-test-server"
+        java.security.KeyPairGenerator.getInstance("RSA", "AndroidKeyStore").run {
+            initialize(
+                KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_DECRYPT)
+                    .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
+                    .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1, KeyProperties.SIGNATURE_PADDING_RSA_PSS)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE, KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1).build(),
+            )
+            generateKeyPair()
+        }
+        val keys = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val managers = javax.net.ssl.KeyManagerFactory.getInstance(javax.net.ssl.KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, null) }.keyManagers
+        val context = javax.net.ssl.SSLContext.getInstance("TLS").apply { init(managers, null, null) }
+        return context.serverSocketFactory.createServerSocket(0)
+    }
+
+    private fun trouble() = ui { (find(activity.window.decorView) { it is PageView } as PageView?)?.trouble }
+
+    @Test fun acceptsAnOwnCertificateOnlyWhereNoValidOneWasSeen() {
+        val secure = ownCertificate()
+        thread(isDaemon = true) { runCatching { while (true) secure.accept().let { s -> thread(isDaemon = true) { runCatching { serve(s) } } } } }
+        val key = "127.0.0.1:${secure.localPort}"
+        ui { model.save(Tile("", "Safe", "https://$key/"), null) }
+        until("the tile") { tap("Safe") }
+        until("the question") { ui { model.asks.any { it.title == activity.getString(R.string.trust_title, "127.0.0.1") } } }
+        until("trusting") { tap(text(R.string.trust)) }
+        until("the page") { js("document.title") == "Board" }
+        SystemClock.sleep(1000)
+        assertFalse("An own certificate is not a valid one", ui { model.store.wasValid(key) })
+        ui { model.open = null }
+        until("the tiles") { web() == null }
+
+        ui { WebView(activity).apply { clearSslPreferences(); destroy() }; model.store.sawValid(key) }
+        until("the tile") { tap("Safe") }
+        until("the message") { trouble() == Trouble.Invalid }
+        assertTrue(ui { model.asks.isEmpty() })
+        shot("certificate-refused")
+        ui { model.store.forgetCerts() }
+        secure.close()
     }
 
     /** Goes through the controls with Tab, and presses each one. */

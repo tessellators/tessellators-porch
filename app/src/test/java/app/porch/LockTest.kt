@@ -1,6 +1,5 @@
 package app.porch
 
-import android.content.Context
 import android.os.Looper
 import androidx.lifecycle.ViewModelProvider
 import org.junit.Assert.*
@@ -9,7 +8,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
@@ -24,12 +22,11 @@ class LockTest {
     private lateinit var app: ActivityController<MainActivity>
     private val model get() = ViewModelProvider(app.get())[Model::class.java]
 
+    /** Set by hand, not saved: the key store is missing here, and other tests would find a saved lock. */
     @Before fun start() {
-        // A PIN that nobody can enter, because the key store is missing here. Locks after 5 minutes.
-        RuntimeEnvironment.getApplication().getSharedPreferences("porch", Context.MODE_PRIVATE).edit().clear()
-            .putString("pin", "x").putString("pinSalt", "x").putInt("pinLength", 4).putInt("lockAfter", 5).commit()
         app = Robolectric.buildActivity(MainActivity::class.java).setup()
-        assertTrue("A fresh start", model.locked)
+        model.lockOn = true
+        model.lockAfter = 5
         model.locked = false
         idle()
     }

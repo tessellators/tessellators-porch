@@ -93,10 +93,11 @@ fun SheetTitle(text: String, modifier: Modifier = Modifier) =
 /** Two outcomes side by side, or one below the other when the words need the room. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Choice(yes: String, no: String?, onYes: () -> Unit, onNo: () -> Unit) {
+fun Choice(yes: String, no: String?, onYes: () -> Unit, onNo: () -> Unit, risky: Boolean = false) {
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(8.dp)) {
-        no?.let { OutlinedButton(onNo, Modifier.weight(1f).heightIn(min = 48.dp)) { Text(it) } }
-        Button(onYes, Modifier.weight(1f).heightIn(min = 48.dp)) { Text(yes) }
+        val wide = Modifier.weight(1f).heightIn(min = 48.dp)
+        no?.let { if (risky) Button(onNo, wide) { Text(it) } else OutlinedButton(onNo, wide) { Text(it) } }
+        if (risky) OutlinedButton(onYes, wide) { Text(yes) } else Button(onYes, wide) { Text(yes) }
     }
 }
 
@@ -138,5 +139,5 @@ fun ColumnScope.AskContent(ask: Ask, finish: (Boolean, List<String>) -> Unit) {
         ) { values[i] = it }
     }
     Spacer(Modifier.height(24.dp))
-    Choice(ask.yes, ask.no, { finish(true, values.toList()) }, { finish(false, values.toList()) })
+    Choice(ask.yes, ask.no, { finish(true, values.toList()) }, { finish(false, values.toList()) }, ask.risky)
 }

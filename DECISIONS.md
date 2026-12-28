@@ -31,3 +31,4 @@ One line per non-obvious choice. Newest at the bottom.
 - Update check: the address uses the repository's number, which survives a rename, and `/releases`, not `/releases/latest`, which leaves out betas. Only the version is used from the answer.
 - A lit tile takes at most 22 % of its icon's colour, and less where the address on it would drop below 4.5:1 (`DES-9`).
 - "Open source licences" opens the list in the repository instead of a screen in the app. The APK still carries the texts in `assets/licences`, because their terms ask for it.
+- An address that has shown a valid certificate accepts no other (like HSTS in a browser), and a public name gets a warning instead of the calm question. The name alone decides what is public: whoever runs the network also answers the look-up.

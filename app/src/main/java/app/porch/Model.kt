@@ -34,6 +34,8 @@ class Ask(
     val no: String?,
     val detail: String? = null,
     val fields: List<Field> = emptyList(),
+    /** Makes "no" the button that stands out. */
+    val risky: Boolean = false,
     val onResult: (yes: Boolean, values: List<String>) -> Unit,
 ) {
     class Field(val label: String, val value: String = "", val secret: Boolean = false)

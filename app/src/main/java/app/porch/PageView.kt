@@ -44,7 +44,7 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 
 /** Why a page isn't showing. */
-enum class Trouble { NoNetwork, Away, Blocked, NoAnswer, UnknownName, Untrusted, Insecure, Crashed }
+enum class Trouble { NoNetwork, Away, Blocked, NoAnswer, UnknownName, Untrusted, Invalid, Insecure, Crashed }
 
 /** One open page: a WebView, its pull-to-refresh frame and what the UI needs to know about it. */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
@@ -77,6 +77,8 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
 
     private var triedLogin: Triple<String, String, String>? = null
     private val askers = Askers()
+    /** Addresses whose certificate no authority vouched for while this page was open. */
+    private val unproven = mutableSetOf<String>()
     private val certAsks = mutableMapOf<String, MutableList<SslErrorHandler>>()
 
     init {
@@ -226,7 +228,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             needsLocalAccess(url) && !model.localAllowed -> Trouble.Blocked
             else -> reason
         }
-        if (trouble == Trouble.Untrusted || trouble == Trouble.Insecure || trouble == Trouble.Crashed) return
+        if (trouble in setOf(Trouble.Untrusted, Trouble.Invalid, Trouble.Insecure, Trouble.Crashed)) return
         // Opens by itself as soon as the site is back.
         loading = scope.launch {
             while (true) {
@@ -357,8 +359,16 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             onCommit()
             askers.shows()
             isRefreshing = false
-            if (trouble == null) shown = true
+            if (trouble == null) { shown = true; noteCertificate(view, url) }
             readBarColor(view)
+        }
+
+        /** A page that opened with a certificate nobody had to accept has a valid one. */
+        private fun noteCertificate(view: WebView, url: String) {
+            val cert = view.certificate?.x509Certificate ?: return
+            if (!url.startsWith("https://", true) || originOf(view.url.orEmpty()) != originOf(url)) return
+            val key = "${hostOf(url) ?: return}:${portOf(url)}"
+            if (key !in unproven && store.trustedCert(key) != fingerprint(cert)) store.sawValid(key)
         }
 
         override fun onPageFinished(view: WebView, url: String) {
@@ -388,19 +398,27 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             if (cert == null || host == null || !model.isOwn(error.url)) { handler.cancel(); return }
             val key = "$host:${portOf(error.url)}"
             val print = fingerprint(cert)
-            val trusted = store.trustedCert(key)
-            if (trusted == print) { handler.proceed(); return }
+            val step = certStep(host, print, store.trustedCert(key), store.wasValid(key))
+            if (step != CertStep.Refuse) unproven += key
+            if (step == CertStep.Accept) { handler.proceed(); return }
+            if (step == CertStep.Refuse) {
+                handler.cancel()
+                // Only the page itself is worth a message, not a picture in it from elsewhere.
+                if (!shown || askers.page == originOf(error.url)) fail(error.url, Trouble.Invalid)
+                return
+            }
             certAsks["$key|$print"]?.let { it += handler; return }
             certAsks["$key|$print"] = mutableListOf(handler)
             val url = error.url
             model.asks += Ask(
-                str(if (trusted == null) R.string.trust_title else R.string.trust_changed_title, host),
-                str(if (trusted == null) R.string.trust_body else R.string.trust_changed_body),
-                str(R.string.trust), str(R.string.dont_trust),
+                str(when (step) { CertStep.Ask -> R.string.trust_title; CertStep.Warn -> R.string.trust_warn_title; else -> R.string.trust_changed_title }, host),
+                str(when (step) { CertStep.Ask -> R.string.trust_body; CertStep.Warn -> R.string.trust_warn_body; else -> R.string.trust_changed_body }),
+                str(if (step == CertStep.Warn) R.string.trust_anyway else R.string.trust), str(R.string.dont_trust),
                 detail = str(
                     R.string.certificate_details, cert.issuerX500Principal.name.take(80),
                     java.text.DateFormat.getDateInstance().format(cert.notAfter), print,
                 ),
+                risky = step == CertStep.Warn,
             ) { yes, _ ->
                 val waiting = certAsks.remove("$key|$print").orEmpty()
                 if (yes) { store.trustCert(key, print); waiting.forEach { it.proceed() } }

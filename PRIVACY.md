@@ -10,7 +10,7 @@ The app keeps this in its private storage, where other apps cannot read it:
 - Your settings.
 - Sign-ins you chose to remember, encrypted with a key that never leaves the phone's secure hardware.
 - Your PIN, if you set one, only as a check value made with such a key. The PIN itself is not stored.
-- Fingerprints of the certificates you trusted.
+- Fingerprints of the certificates you trusted, and which of the addresses you opened have shown a valid certificate.
 - Cookies and page data of the sites you open, as in any browser. Android keeps them in the app's private storage, without extra encryption by the app.
 
 Android's cloud backup and device transfer are switched off for all of this.
@@ -48,7 +48,7 @@ You can turn the check off again in the settings.
 
 - "Delete page" removes a page and its icon and, once "Undo" is gone, its sign-in, trusted certificate, cookies and page data. If another page uses the same host, these stay.
 - "Sign out everywhere" in the settings deletes remembered sign-ins, cookies and page data.
-- "Forget certificates" deletes the certificates you trusted.
+- "Forget certificates" deletes the certificates you trusted and the list of addresses with a valid one.
 - "Delete all app data" in the settings deletes everything the app keeps.
 - Uninstalling the app, or "Clear storage" in Android's settings, deletes everything.
 
