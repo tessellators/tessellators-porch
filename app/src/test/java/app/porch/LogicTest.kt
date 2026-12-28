@@ -77,14 +77,13 @@ class LogicTest {
         assertNull(start.to("https://trap.example.com/")!!.to("http://192.168.0.1/"))
     }
 
-    @Test fun formsStayEncryptedOutside() {
+    @Test fun nothingGoesUnencryptedOutside() {
         val found = { h: String -> if (h == "home.example.com") listOf("10.0.0.1") else listOf("203.0.113.9") }
-        assertTrue(sendsInTheOpen("POST", "http://www.example.com/login", found))
-        assertTrue(sendsInTheOpen("put", "HTTP://www.example.com/", found))
-        assertFalse(sendsInTheOpen("POST", "https://www.example.com/login", found))
-        assertFalse(sendsInTheOpen("POST", "http://192.168.0.4/login", found))
-        assertFalse(sendsInTheOpen("POST", "http://home.example.com/login", found))
-        assertFalse(sendsInTheOpen("GET", "http://www.example.com/", found))
+        assertTrue(goesInTheOpen("http://www.example.com/login", found))
+        assertTrue(goesInTheOpen("HTTP://www.example.com/", found))
+        assertFalse(goesInTheOpen("https://www.example.com/login", found))
+        assertFalse(goesInTheOpen("http://192.168.0.4/login", found))
+        assertFalse(goesInTheOpen("http://home.example.com/login", found))
     }
 
     @Test fun certificates() {
@@ -103,6 +102,22 @@ class LogicTest {
         assertTrue(fillsUnasked("https://auth.example.com", "http://nas:8123"))
         listOf("http://nas:5000", "http://nas", "http://pi:8123", "http://192.168.0.4", "null", "").forEach { assertFalse(it, fillsUnasked(it, "http://nas:8123")) }
         assertFalse("Not the encrypted address either", fillsUnasked("http://nas:443", "https://nas"))
+    }
+
+    @Test fun whoMayTalkToTheApp() {
+        assertEquals(setOf("http://192.168.0.4:8123", "http://192.168.0.4", "https://192.168.0.4", "https://pi:443"), mayTalk("http://192.168.0.4:8123/x", listOf("https://pi/y")))
+        assertEquals(setOf("http://[fd12::3]:80", "http://[fd12::3]", "https://[fd12::3]"), mayTalk("http://[fd12::3]", emptyList()))
+        assertEquals(setOf("https://ha.example.com:443", "http://ha.example.com", "https://ha.example.com", "https://example.com", "https://*.example.com"), mayTalk("https://ha.example.com", emptyList()))
+        // Never a whole top-level domain.
+        assertEquals(setOf("https://example.com:443", "http://example.com", "https://example.com"), mayTalk("https://example.com", emptyList()))
+        assertTrue("http://*.lan" in mayTalk("http://nas.lan:5000", emptyList()))
+        assertEquals(3, mayTalk("http://nas:5000", emptyList()).size)
+    }
+
+    @Test fun sameAddress() {
+        assertTrue(sameOrigin("http://nas/file.zip", "http://NAS:80/list"))
+        listOf("https://nas/file.zip", "http://nas:81/file.zip", "http://files.nas/x", "").forEach { assertFalse(it, sameOrigin(it, "http://nas/list")) }
+        assertFalse(sameOrigin("", ""))
     }
 
     @Test fun appLinks() {

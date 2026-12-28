@@ -36,6 +36,8 @@ class PagesTest {
     /** What the second service on the same host was given. */
     private val leaked = LinkedBlockingQueue<String>()
     private val agents = LinkedBlockingQueue<String>()
+    /** The cookies that came with each request for a file. */
+    private val files = LinkedBlockingQueue<String>()
     private lateinit var activity: MainActivity
     private lateinit var model: Model
 
@@ -43,6 +45,7 @@ class PagesTest {
         val input = it.getInputStream().bufferedReader()
         val path = input.readLine()?.split(' ')?.getOrNull(1) ?: return
         val headers = generateSequence { input.readLine()?.ifEmpty { null } }.toList()
+        if (path.startsWith("/file")) files.offer(headers.firstOrNull { h -> h.startsWith("Cookie:", true) } ?: "none")
         if (path == "/") headers.firstOrNull { h -> h.startsWith("User-Agent:", true) }?.let(agents::offer)
         val sent = headers.firstOrNull { h -> h.startsWith("Authorization:", true) }?.substringAfter(':')?.trim()
         if (path == "/private" && (sent != SAM || socket.localPort == other.localPort)) {
@@ -57,13 +60,15 @@ class PagesTest {
             "/private" -> "<title>Private</title>Private"
             "/send" -> """<title>Send</title><form method=post action="http://public.example.invalid/"><input name=a value=b><button>Send</button></form>"""
             "/mail" -> """<title>Mail</title><body style="margin:0"><a href="mailto:sam@example.com" style="display:block;height:100vh;background:#abc">Mail</a>"""
+            "/file" -> "file"
+            "/upload" -> """<title>Upload</title><body style="margin:0"><input type=file style="display:block;width:100vw;height:100vh;background:#abc">"""
             "/login" -> """<meta name=viewport content="width=device-width"><title>Login</title><form onsubmit="event.preventDefault(); this.remove(); document.body.append('Welcome')">
                 <input name=user autocomplete=username><input name=pass type=password><button>Sign in</button></form>"""
             else -> null
         }
         val bytes = body?.let { b -> "<!doctype html>$b".toByteArray() } ?: ByteArray(0)
         it.getOutputStream().run {
-            write("HTTP/1.1 ${if (body == null) "404 Not Found" else "200 OK"}\r\nContent-Type: text/html\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+            write("HTTP/1.1 ${if (body == null) "404 Not Found" else "200 OK"}\r\nContent-Type: ${if (path == "/file") "application/zip" else "text/html"}\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
             write(bytes); flush()
         }
     }
@@ -224,6 +229,47 @@ class PagesTest {
         until("the cookies to go") { ui { jar.getCookie("http://127.0.0.1/deep") } == null }
         open("/")
         assertEquals("null", js("localStorage.getItem('c')"))
+    }
+
+    @Test fun asksBeforeADownload() {
+        open("/")
+        js("document.cookie = 'a=1; path=/'")
+        val there = "http://127.0.0.1:${other.localPort}"
+        for ((from, cookies) in listOf("" to "Cookie: a=1", there to "none")) {
+            js("location.href = '$from/file'")
+            until("the question") { ui { model.asks.any { it.title == text(R.string.download_title) } } }
+            shot("download")
+            files.clear()
+            SystemClock.sleep(1500)
+            assertTrue("Nothing is fetched before the answer", files.isEmpty())
+            until("downloading") { tap(text(R.string.download)) }
+            assertEquals(cookies, files.poll(30, TimeUnit.SECONDS))
+        }
+    }
+
+    /** A picked file reaches the page, but only as shared by its app, never as a path. */
+    @Test fun handsPickedFilesToThePage() {
+        val resolver = activity.contentResolver
+        val file = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            android.content.ContentValues().apply { put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "porch-test.txt") })!!
+        try {
+            resolver.openOutputStream(file)!!.use { it.write("picked".toByteArray()) }
+            val path = android.net.Uri.fromFile(File(activity.filesDir, "secret"))
+            assertEquals(null, onlyShared(arrayOf(path)))
+            assertEquals(listOf(file), onlyShared(arrayOf(path, file))!!.toList())
+            open("/upload", "Upload")
+            ui { (find(activity.window.decorView) { it is PageView } as PageView).onPickFiles = { _, done -> done.onReceiveValue(onlyShared(arrayOf(path, file))) } }
+            until("the file") { shell("input tap 500 900"); SystemClock.sleep(700); js("document.querySelector('input').files.length") == "1" }
+            js("document.querySelector('input').files[0].text().then(t => document.title = t)")
+            until("its text") { js("document.title") == "picked" }
+        } finally { resolver.delete(file, null, null) }
+    }
+
+    /** What a page is made of follows the same rule as the page. */
+    @Test fun loadsNothingUnencryptedFromOutside() {
+        open("/")
+        js("window.got = ''; fetch('http://public.example.invalid/x', { mode: 'no-cors' }).then(r => window.got = 'answer', () => window.got = 'error')")
+        until("an answer") { js("window.got") == "answer" }
     }
 
     @Test fun keepsFormsEncryptedOutside() {
