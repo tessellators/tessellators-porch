@@ -18,7 +18,7 @@ One line per non-obvious choice. Newest at the bottom.
 - Online tiles take their tint from the site's icon (`DES-5`): colour finds a tile faster than its name. The state is also shown by an icon and spoken, never by colour alone.
 - Tiles have no visible "more" button (`DES-28`), because twenty of them would drown the names. Hold opens the editor, so do the list view and the page menu, and screen readers get it as an action.
 - The page handle is 32 dp wide instead of 48 (`DES-35`): it lies over the page and would block its right edge. The back gesture does the same job.
-- A page's icon may be an SVG. It is parsed in the app, but bounded in size and without scripts or external files (`SEC-14`).
+- A page's icon may be an SVG. It is parsed in the app, but bounded in size and drawing time, and without scripts, entities or external files (`SEC-14`).
 - Password fields use the text field with a visual transformation, which Compose marks as deprecated, until its successor has a settled look in Material.
 - The releases up to 0.2.1-beta were built and signed on a developer's machine, 0.2.2-beta by a workflow on GitHub. 0.1.0 and 0.1.1 are the former 1.0 and 1.1, renamed so that the numbers rise. Their code came before this repository.
 - Google Safe Browsing and the WebView's usage statistics are off, because nobody but the pages themselves should learn which pages someone opens. The WebView is part of the phone and still contacts Google for its own settings and fonts, which an app cannot stop. The price is no warning about dangerous sites, so addresses come only from the user.
