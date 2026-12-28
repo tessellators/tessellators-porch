@@ -272,7 +272,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         if (!opensInApp(url.scheme)) { model.say(str(R.string.link_refused)); return }
         val title = str(R.string.open_app_title)
         if (model.asks.any { it.title == title }) return
-        model.asks += Ask(title, str(R.string.open_app_body), str(R.string.open_app), str(R.string.cancel), detail = url.toString().take(300)) { yes, _ ->
+        model.ask(title, str(R.string.open_app_body), str(R.string.open_app), str(R.string.cancel), detail = url.toString().take(300)) { yes, _ ->
             if (yes) runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE)) }
                 .onFailure { model.say(str(R.string.no_app_for_link)) }
         }
@@ -309,7 +309,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             if (model.asks.any { it.title == title }) return@launch
             val body = if (size > 0) str(R.string.download_body_size, hostAndPort(safe), Formatter.formatShortFileSize(activity, size))
             else str(R.string.download_body, hostAndPort(safe))
-            model.asks += Ask(title, body, str(R.string.download), str(R.string.cancel), detail = name) { yes, _ ->
+            model.ask(title, body, str(R.string.download), str(R.string.cancel), detail = name) { yes, _ ->
                 if (yes) fetch(safe, page, name, agent, mime)
             }
         }
@@ -340,7 +340,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
                 if (origin in mayFill || fillsUnasked(origin, tile.url)) { fill(); return }
                 val title = str(R.string.fill_title, hostAndPort(origin))
                 if (model.asks.any { it.title == title }) return
-                model.asks += Ask(title, str(R.string.fill_body), str(R.string.fill), str(R.string.not_now), detail = origin) { yes, _ ->
+                model.ask(title, str(R.string.fill_body), str(R.string.fill), str(R.string.not_now), detail = origin) { yes, _ ->
                     if (yes) { mayFill += origin; fill() }
                 }
             }
@@ -348,9 +348,10 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             "noform" -> {
                 val (at, user, pass) = triedLogin ?: return
                 triedLogin = null
-                if (at != origin || store.login(at) == user to pass) return
-                model.asks += Ask(
-                    str(R.string.remember_title), str(R.string.remember_body, hostAndPort(at)), str(R.string.remember), str(R.string.not_now),
+                val title = str(R.string.remember_title)
+                if (at != origin || store.login(at) == user to pass || model.asks.any { it.title == title }) return
+                model.ask(
+                    title, str(R.string.remember_body, hostAndPort(at)), str(R.string.remember), str(R.string.not_now),
                 ) { yes, _ -> if (yes) store.saveLogin(at, user, pass) }
             }
         }
@@ -411,7 +412,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             onCommit()
             shown = true
             readBarColor(view)
-            if (model.icons[tile.id] == null) model.fetchIcon(tile)
+            if (model.icons[tile.id] == null && !model.isFetchingIcon(tile.id)) model.fetchIcon(tile)
             scope.launch { delay(1500); readBarColor(view) }
         }
 
@@ -443,7 +444,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             certAsks["$key|$print"]?.let { it += handler; return }
             certAsks["$key|$print"] = mutableListOf(handler)
             val url = error.url
-            model.asks += Ask(
+            model.ask(
                 str(when (step) { CertStep.Ask -> R.string.trust_title; CertStep.Warn -> R.string.trust_warn_title; else -> R.string.trust_changed_title }, host),
                 str(when (step) { CertStep.Ask -> R.string.trust_body; CertStep.Warn -> R.string.trust_warn_body; else -> R.string.trust_changed_body }),
                 str(if (step == CertStep.Warn) R.string.trust_anyway else R.string.trust), str(R.string.dont_trust),
@@ -466,7 +467,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             // Only the page in front of the user gets a saved sign-in unasked, not what it embeds.
             if (saved != null && asker == askers.page && handler.useHttpAuthUsernamePassword()) { handler.proceed(saved.first, saved.second); return }
             loading?.cancel()
-            model.asks += Ask(
+            model.ask(
                 str(R.string.sign_in_title, asker?.let(::hostAndPort) ?: host),
                 if (key != null) str(R.string.sign_in_body) else str(R.string.sign_in_unsure, host), str(R.string.sign_in), str(R.string.cancel),
                 fields = listOf(Ask.Field(str(R.string.username), saved?.first.orEmpty()), Ask.Field(str(R.string.password), secret = true)),
@@ -511,24 +512,24 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         }
 
         override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult): Boolean {
-            model.asks += Ask(says(url), message.take(1000), str(R.string.close), null) { _, _ -> result.confirm() }
+            model.ask(says(url), message.take(1000), str(R.string.close), null) { _, _ -> result.confirm() }
             return true
         }
 
         override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult): Boolean {
-            model.asks += Ask(says(url), message.take(1000), str(R.string.page_agree), str(R.string.cancel)) { yes, _ -> if (yes) result.confirm() else result.cancel() }
+            model.ask(says(url), message.take(1000), str(R.string.page_agree), str(R.string.cancel)) { yes, _ -> if (yes) result.confirm() else result.cancel() }
             return true
         }
 
         override fun onJsPrompt(view: WebView, url: String, message: String, value: String?, result: JsPromptResult): Boolean {
-            model.asks += Ask(says(url), message.take(1000), str(R.string.page_agree), str(R.string.cancel), fields = listOf(Ask.Field(str(R.string.answer), value.orEmpty()))) { yes, v ->
+            model.ask(says(url), message.take(1000), str(R.string.page_agree), str(R.string.cancel), fields = listOf(Ask.Field(str(R.string.answer), value.orEmpty()))) { yes, v ->
                 if (yes) result.confirm(v[0]) else result.cancel()
             }
             return true
         }
 
         override fun onJsBeforeUnload(view: WebView, url: String, message: String, result: JsResult): Boolean {
-            model.asks += Ask(str(R.string.leave_title), str(R.string.leave_body), str(R.string.leave), str(R.string.stay)) { yes, _ ->
+            model.ask(str(R.string.leave_title), str(R.string.leave_body), str(R.string.leave), str(R.string.stay)) { yes, _ ->
                 if (yes) result.confirm() else result.cancel()
             }
             return true

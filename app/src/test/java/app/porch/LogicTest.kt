@@ -172,6 +172,32 @@ class LogicTest {
         assertEquals(listOf(IconLink("i.png", 512)), manifestIcons("""{"icons":[{"src":"i.png","sizes":"512x512"},{"src":"m.png","sizes":"512x512","purpose":"maskable"}]}"""))
     }
 
+    /** Each of these took minutes with a search that starts over at every tag. */
+    @Test(timeout = 5000) fun brokenPagesTakeNoTime() {
+        listOf("<link ", "<title ", "<title>", "<link rel=", "<link rel=\"", "<link rel=icon href=a>").forEach { part ->
+            val html = part.repeat(3_000_000 / part.length)
+            assertTrue(iconLinks(html).size <= 200)
+            manifestLink(html)
+            assertNull(titleOf(html)?.takeIf { it.isNotEmpty() })
+        }
+    }
+
+    @Test fun titles() {
+        assertEquals("A & B", titleOf("<html><TITLE lang=en> A &amp; B </TITLE>"))
+        assertNull(titleOf("<titlebar>x</titlebar>")); assertNull(titleOf("<title></title>")); assertNull(titleOf("<title>x"))
+    }
+
+    @Test fun readsOnlySoMuch() {
+        val endless = object : java.io.InputStream() {
+            override fun read() = 1
+            override fun read(b: ByteArray, off: Int, len: Int) = 1
+        }
+        assertEquals(1000, readSome(endless, 1000) {}.size)
+        var steps = 0
+        assertThrows(IllegalStateException::class.java) { readSome(endless, 1000) { check(++steps < 10) } }
+        assertEquals(3, readSome(byteArrayOf(1, 2, 3).inputStream(), 1000) {}.size)
+    }
+
     @Test fun pinDelays() {
         assertEquals(listOf(30_000L, 60_000L, 120_000L, 900_000L), listOf(5, 6, 7, 40).map(::pinDelay))
     }

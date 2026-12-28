@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         page?.setVisible(false)
         CookieManager.getInstance().flush()
+        model.stopIcons()
         left()
         if (model.offer != null) endNotice()
         root.visibility = View.INVISIBLE

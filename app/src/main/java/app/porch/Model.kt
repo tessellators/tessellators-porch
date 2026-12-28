@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -25,6 +26,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONException
 import java.io.IOException
 import java.util.UUID
+
+/** More questions at once than this are not meant for a person. */
+const val MAX_ASKS = 5
 
 /** A question shown inside the app, so it can never float above the lock screen. */
 class Ask(
@@ -175,8 +179,27 @@ class Model(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun fetchIcon(tile: Tile) = viewModelScope.launch {
-        reader.read(tile.url).icon?.let { bmp -> if (tiles.any { it.id == tile.id }) setIcon(tile.id, bmp) }
+    private val iconJobs = mutableMapOf<String, Job>()
+
+    /** One search at a time for each page. */
+    fun fetchIcon(tile: Tile) {
+        iconJobs.remove(tile.id)?.cancel()
+        iconJobs[tile.id] = viewModelScope.launch {
+            reader.read(tile.url).icon?.let { bmp -> if (tiles.any { it.id == tile.id }) setIcon(tile.id, bmp) }
+        }
+    }
+
+    fun isFetchingIcon(id: String) = iconJobs[id]?.isActive == true
+
+    /** Nobody is looking any more. The next visit tries again. */
+    fun stopIcons() { iconJobs.values.forEach { it.cancel() }; iconJobs.clear() }
+
+    /** A question from an open page. If too many are waiting already, the answer is "no": a page could ask without end. */
+    fun ask(
+        title: String, body: String, yes: String, no: String?, detail: String? = null, fields: List<Ask.Field> = emptyList(),
+        risky: Boolean = false, onResult: (yes: Boolean, values: List<String>) -> Unit,
+    ) {
+        if (asks.size < MAX_ASKS) asks += Ask(title, body, yes, no, detail, fields, risky, onResult) else onResult(false, fields.map { it.value })
     }
 
     fun refreshIcons() {

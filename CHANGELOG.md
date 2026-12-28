@@ -14,6 +14,7 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 - A sign-in in the browser's own style is sent by itself only to the page on screen, not to what the page embeds.
 - Downloads show their name, address and size, and ask first. Cookies go along only to the address of the page itself, and a download from outside your home network is always encrypted.
 - HTTPS pages can't load unencrypted parts any more, and no page can load unencrypted parts from outside your home network.
+- Looking for a site's icon has firm limits in size and time, and stops when Porch leaves the screen. A page can't pile up questions.
 - A file app can't hand Porch's own files to a page.
 
 ### Privacy
