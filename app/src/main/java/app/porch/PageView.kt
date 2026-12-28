@@ -251,7 +251,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
     private fun leaveFullView() { fullView = null; fullViewDone?.onCustomViewHidden(); fullViewDone = null }
 
     fun openInBrowser(url: Uri = Uri.parse(web?.url?.takeIf { it.startsWith("http") } ?: tile.url)) {
-        if (!activity.openInBrowser(url)) model.say(str(R.string.no_browser))
+        if (!model.locked && !activity.openInBrowser(url)) model.say(str(R.string.no_browser))
     }
 
     /** Hands a link to another app, after asking. */

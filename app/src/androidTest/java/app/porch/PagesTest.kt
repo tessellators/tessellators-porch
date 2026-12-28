@@ -268,6 +268,25 @@ class PagesTest {
         }
     }
 
+    /** Goes through the controls with Tab, and presses each one. */
+    private fun pressEverything() = repeat(8) { shell("input keyevent KEYCODE_TAB"); shell("input keyevent KEYCODE_ENTER"); SystemClock.sleep(300) }
+
+    private fun touched() = ui { model.settingsOpen || model.editing != null || model.open != null }
+
+    @Test fun aKeyboardReachesNothingBehindTheLock() {
+        ui { model.tiles += Tile("1", "Board", "http://127.0.0.1:${server.localPort}/"); model.locked = true }
+        SystemClock.sleep(1000)
+        pressEverything()
+        assertTrue(ui { model.locked })
+        assertFalse(touched())
+        // The same keys do reach it without the lock.
+        ui { model.locked = false }
+        SystemClock.sleep(1000)
+        pressEverything()
+        assertTrue(touched())
+        ui { model.settingsOpen = false; model.editing = null; model.open = null }
+    }
+
     private fun leaveAndReturn() { leave(); back() }
 
     private fun leave() {
