@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -47,6 +48,7 @@ class ScreensTest {
     private fun draw(run: String, theme: AppTheme, all: Boolean) {
         val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val m = ViewModelProvider(a)[Model::class.java]
+        assertFalse(m.locked)
         fun shot(name: String) = a.shot("$run-$name")
         m.chooseTheme(theme)
         m.localAllowed = true; m.atHome = true
@@ -77,6 +79,11 @@ class ScreensTest {
             detail = a.getString(R.string.certificate_details, "CN=proxmox.lan", "25 Dec 2027", List(32) { "A%X".format(it % 16) }.joinToString(":")),
         ) { _, _ -> }
         shot("certificate"); m.asks.clear()
+        m.asks += Ask(
+            a.getString(R.string.trust_warn_title, "ha.example.com"), a.getString(R.string.trust_warn_body), a.getString(R.string.trust_anyway), a.getString(R.string.dont_trust), risky = true,
+            detail = a.getString(R.string.certificate_details, "CN=ha.example.com", "25 Dec 2027", List(32) { "A%X".format(it % 16) }.joinToString(":")),
+        ) { _, _ -> }
+        shot("certificate-warning"); m.asks.clear()
         m.delete(m.tiles[5]); shot("deleted")
         a.setContent {
             PorchTheme(theme == AppTheme.Dark) {

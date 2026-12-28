@@ -85,6 +85,7 @@ fun TroubleView(model: Model, tile: Tile, trouble: Trouble, onRetry: () -> Unit,
         Trouble.NoAnswer -> R.string.trouble_silent_title to R.string.trouble_silent_body
         Trouble.UnknownName -> R.string.trouble_unknown_title to R.string.trouble_unknown_body
         Trouble.Untrusted -> R.string.trouble_untrusted_title to R.string.trouble_untrusted_body
+        Trouble.Invalid -> R.string.trouble_invalid_title to R.string.trouble_invalid_body
         Trouble.Insecure -> R.string.trouble_insecure_title to R.string.trouble_insecure_body
         Trouble.Crashed -> R.string.trouble_crashed_title to R.string.trouble_crashed_body
     }

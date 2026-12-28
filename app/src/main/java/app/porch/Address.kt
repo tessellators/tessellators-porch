@@ -95,6 +95,21 @@ fun plainHttpAllowed(url: String, lookUp: (String) -> List<String>): Boolean {
 fun sendsInTheOpen(method: String, url: String, lookUp: (String) -> List<String>): Boolean =
     method.uppercase() !in setOf("GET", "HEAD", "OPTIONS") && isPlainHttp(url) && !plainHttpAllowed(url, lookUp)
 
+/** What to do about a certificate that no authority vouches for. */
+enum class CertStep { Accept, Refuse, Ask, AskChanged, Warn }
+
+/**
+ * [trusted] is the fingerprint the user accepted for this address, [wasValid] whether it had a valid certificate
+ * before. By the name alone, not by a look-up: whoever runs the network also answers those.
+ */
+fun certStep(host: String, print: String, trusted: String?, wasValid: Boolean): CertStep = when {
+    wasValid -> CertStep.Refuse
+    trusted == print -> CertStep.Accept
+    !isLocalHost(host) -> CertStep.Warn
+    trusted != null -> CertStep.AskChanged
+    else -> CertStep.Ask
+}
+
 /** Kinds of links that may open another app, after asking. Anything else could reach into apps nobody thinks of. */
 private val appLinks = setOf("mailto", "tel", "sms", "smsto", "geo", "market", "ssh", "sftp", "vnc", "rdp", "rtsp")
 fun opensInApp(scheme: String?) = scheme?.lowercase() in appLinks

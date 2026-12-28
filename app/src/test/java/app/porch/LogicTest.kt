@@ -87,6 +87,16 @@ class LogicTest {
         assertFalse(sendsInTheOpen("GET", "http://www.example.com/", found))
     }
 
+    @Test fun certificates() {
+        assertEquals(CertStep.Ask, certStep("proxmox.lan", "AA", null, false))
+        assertEquals(CertStep.Accept, certStep("proxmox.lan", "AA", "AA", false))
+        assertEquals(CertStep.AskChanged, certStep("192.168.0.4", "AA", "BB", false))
+        assertEquals(CertStep.Warn, certStep("ha.example.com", "AA", null, false))
+        assertEquals(CertStep.Warn, certStep("ha.example.com", "AA", "BB", false))
+        assertEquals(CertStep.Accept, certStep("ha.example.com", "AA", "AA", false))
+        listOf("ha.example.com", "nas.lan").forEach { assertEquals(CertStep.Refuse, certStep(it, "AA", "AA", true)) }
+    }
+
     @Test fun appLinks() {
         listOf("mailto", "TEL", "geo").forEach { assertTrue(it, opensInApp(it)) }
         listOf(null, "intent", "file", "content", "android-app", "javascript", "someapp").forEach { assertFalse("$it", opensInApp(it)) }

@@ -8,6 +8,8 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 
 - The app lock also asks for the PIN when a system setting, such as bold text, changed while Porch was in the background.
 - While the PIN screen is up, a connected keyboard reaches nothing behind it.
+- A site that has shown a valid certificate can't switch to one of its own any more. "Forget certificates" allows it again.
+- For addresses on the internet, the question about an own certificate is now a clear warning.
 
 ## [0.3.0-beta] - 2026-12-27
 
