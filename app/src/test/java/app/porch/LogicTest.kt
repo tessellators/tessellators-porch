@@ -97,6 +97,14 @@ class LogicTest {
         listOf("ha.example.com", "nas.lan").forEach { assertEquals(CertStep.Refuse, certStep(it, "AA", "AA", true)) }
     }
 
+    @Test fun fillsOnlyWhereTheUserWent() {
+        assertTrue(fillsUnasked("http://nas:8123", "http://nas:8123/lovelace"))
+        assertTrue(fillsUnasked("http://nas", "http://NAS:80/x"))
+        assertTrue(fillsUnasked("https://auth.example.com", "http://nas:8123"))
+        listOf("http://nas:5000", "http://nas", "http://pi:8123", "http://192.168.0.4", "null", "").forEach { assertFalse(it, fillsUnasked(it, "http://nas:8123")) }
+        assertFalse("Not the encrypted address either", fillsUnasked("http://nas:443", "https://nas"))
+    }
+
     @Test fun appLinks() {
         listOf("mailto", "TEL", "geo").forEach { assertTrue(it, opensInApp(it)) }
         listOf(null, "intent", "file", "content", "android-app", "javascript", "someapp").forEach { assertFalse("$it", opensInApp(it)) }

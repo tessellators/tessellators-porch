@@ -84,6 +84,9 @@
     <string name="remember_body">Porch fills it in the next time %1$s asks. It stays encrypted on this phone.</string>
     <string name="remember">Remember</string>
     <string name="not_now">Not now</string>
+    <string name="fill_title">Fill in your sign-in for %1$s?</string>
+    <string name="fill_body">This isn\'t the address of the page you opened, and the connection isn\'t encrypted. Fill it in only if you expected to get here.</string>
+    <string name="fill">Fill in</string>
     <string name="trust_title">Trust %1$s?</string>
     <string name="trust_body">It uses its own certificate, which is normal at home. Porch then accepts only this one.</string>
     <string name="trust_changed_title">%1$s has a new certificate</string>
