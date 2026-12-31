@@ -55,12 +55,18 @@ class PagesTest {
             }
             return
         }
+        if (path == "/moved") {
+            it.getOutputStream().run {
+                write("HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:${other.localPort}/file\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); flush()
+            }
+            return
+        }
         val body = when (path.substringBefore('?')) {
             "/" -> """<meta name=viewport content="width=device-width, initial-scale=1"><title>Board</title><body style="background:#123456;color:white"><h1>Board</h1>"""
             "/private" -> "<title>Private</title>Private"
             "/send" -> """<title>Send</title><form method=post action="http://public.example.invalid/"><input name=a value=b><button>Send</button></form>"""
             "/mail" -> """<title>Mail</title><body style="margin:0"><a href="mailto:sam@example.com" style="display:block;height:100vh;background:#abc">Mail</a>"""
-            "/file" -> "file"
+            "/file", "/file-cut" -> "file"
             "/upload" -> """<title>Upload</title><body style="margin:0"><input type=file style="display:block;width:100vw;height:100vh;background:#abc">"""
             "/login" -> """<meta name=viewport content="width=device-width"><title>Login</title><form onsubmit="event.preventDefault(); this.remove(); document.body.append('Welcome')">
                 <input name=user autocomplete=username><input name=pass type=password><button>Sign in</button></form>"""
@@ -68,7 +74,7 @@ class PagesTest {
         }
         val bytes = body?.let { b -> "<!doctype html>$b".toByteArray() } ?: ByteArray(0)
         it.getOutputStream().run {
-            write("HTTP/1.1 ${if (body == null) "404 Not Found" else "200 OK"}\r\nContent-Type: ${if (path == "/file") "application/zip" else "text/html"}\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+            write("HTTP/1.1 ${if (body == null) "404 Not Found" else "200 OK"}\r\nContent-Type: ${if (path.startsWith("/file")) "application/zip" else "text/html"}\r\nContent-Length: ${bytes.size + if (path == "/file-cut") 99 else 0}\r\nConnection: close\r\n\r\n".toByteArray())
             write(bytes); flush()
         }
     }
@@ -80,10 +86,11 @@ class PagesTest {
         activity = instrumentation.startActivitySync(
             instrumentation.targetContext.packageManager.getLaunchIntentForPackage(instrumentation.targetContext.packageName)!!,
         ) as MainActivity
+        forgetSaved()
         ui { model = ViewModelProvider(activity)[Model::class.java]; model.tiles.clear(); model.store.forgetLogins(); model.store.removePin(); model.lockOn = false; model.locked = false }
     }
 
-    @After fun stop() { server.close(); other.close(); ui { activity.finish() } }
+    @After fun stop() { forgetSaved(); server.close(); other.close(); ui { activity.finish() } }
 
     private fun <T> ui(run: () -> T): T {
         val out = AtomicReference<T>()
@@ -244,8 +251,39 @@ class PagesTest {
             assertTrue("Nothing is fetched before the answer", files.isEmpty())
             until("downloading") { tap(text(R.string.download)) }
             assertEquals(cookies, files.poll(30, TimeUnit.SECONDS))
+            until("the file") { saved().size == 1 }
+            assertEquals("<!doctype html>file", saved().values.single())
+            forgetSaved()
         }
     }
+
+    /** Cookies stay behind at a redirect, and half a file is no file. */
+    @Test fun followsAndGivesUpDownloads() {
+        open("/")
+        js("document.cookie = 'a=1; path=/'")
+        js("location.href = '/moved'")
+        until("the question") { ui { model.asks.any { it.title == text(R.string.download_title) } } }
+        files.clear()
+        until("downloading") { tap(text(R.string.download)) }
+        assertEquals("none", files.poll(30, TimeUnit.SECONDS))
+        until("the file") { saved().size == 1 }
+        forgetSaved()
+        js("location.href = '/file-cut'")
+        until("the question") { ui { model.asks.any { it.title == text(R.string.download_title) } } }
+        until("downloading") { tap(text(R.string.download)) }
+        until("the bad news") { ui { model.notice.orEmpty().startsWith("Couldn't download") } }
+        assertTrue(saved().isEmpty())
+    }
+
+    /** The files that this app put into Downloads, with what is in them. */
+    private fun saved(): Map<android.net.Uri, String> {
+        val all = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        return activity.contentResolver.query(all, arrayOf("_id"), "owner_package_name = ?", arrayOf(activity.packageName), null)!!.use { c ->
+            generateSequence { if (c.moveToNext()) android.content.ContentUris.withAppendedId(all, c.getLong(0)) else null }.toList()
+        }.associateWith { uri -> activity.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) } }
+    }
+
+    private fun forgetSaved() = saved().keys.forEach { activity.contentResolver.delete(it, null, null) }
 
     /** A picked file reaches the page, but only as shared by its app, never as a path. */
     @Test fun handsPickedFilesToThePage() {

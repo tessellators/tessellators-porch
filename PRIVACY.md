@@ -26,7 +26,7 @@ The app connects only to the pages you add and to what these pages load or link 
 
 Pages are shown by Android System WebView, a part of the phone that Google maintains. Porch switches off its usage statistics and Safe Browsing, which checks visited addresses with Google. This means that Porch does not warn about dangerous sites. As in every app that shows web pages, the WebView still talks to Google Play services on the phone, and may fetch its own settings and fonts from Google. Porch passes nothing to it but the page to open.
 
-"Open in browser", and, after asking you, links to other apps and downloads are handed to the browser, app or download service of your phone. A download carries your cookies only if it comes from the address of the open page. If you use a password manager, Android shows it the address of the open page, as in any browser.
+"Open in browser", and, after asking you, links to other apps and downloads are handed to the browser, app or download service of your phone. Porch saves files from your home network itself, in the "Downloads" folder. A download carries your cookies only if it comes from the address of the open page. If you use a password manager, Android shows it the address of the open page, as in any browser.
 
 The links in the "About" section open pages on GitHub in your browser, only when you tap them.
 
@@ -43,6 +43,7 @@ You can turn the check off again in the settings.
 - Internet access (`INTERNET`): to open your pages, and for the update check if you turn it on.
 - Network state (`ACCESS_NETWORK_STATE`): to say whether you are offline or away from home.
 - Local network (`ACCESS_LOCAL_NETWORK`): to reach devices at home. Android asks you first.
+- Service in the foreground (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`) and staying awake (`WAKE_LOCK`): to finish a download from home with the screen off. Both are used only while one runs.
 
 ## Delete your data
 

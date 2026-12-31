@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -38,6 +39,9 @@ suspend fun answers(url: String, timeoutMs: Int = 3000): Boolean = withContext(D
 suspend fun safeUrl(url: String): String = withContext(Dispatchers.IO) { safeUrlNow(url) }
 
 private fun safeUrlNow(url: String) = if (!isPlainHttp(url) || plainHttpAllowed(url, ::lookUp)) url else toHttps(url)
+
+/** Whether [url] leads to the home network, also by a public name. */
+suspend fun atHome(url: String): Boolean = withContext(Dispatchers.IO) { leadsHome(url, ::lookUp) }
 
 /** The addresses behind a name. Not on the main thread. */
 fun lookUp(host: String): List<String> = InetAddress.getAllByName(host).mapNotNull { it.hostAddress?.substringBefore('%') }
@@ -93,7 +97,24 @@ class SiteReader(private val store: Store) {
         else Bitmap.createScaledBitmap(raw, (raw.width * scale).toInt().coerceAtLeast(1), (raw.height * scale).toInt().coerceAtLeast(1), true)
     }
 
-    private fun get(start: String, from: SitePath, go: () -> Unit): Page {
+    private fun get(start: String, from: SitePath, go: () -> Unit): Page =
+        follow(start, from, go, { setRequestProperty("Accept", "text/html,image/*,*/*"); readTimeout = 6000 }) { c, url, path ->
+            Page(url, c.inputStream.use { readSome(it, 3_000_000, go) }, c.contentType.orEmpty().lowercase(), path)
+        }
+
+    /** Copies a file of any size to [out]. Cookies go only to the address of [page], also after a redirect. */
+    fun download(url: String, page: String, agent: String, out: OutputStream, go: () -> Unit) =
+        follow(url, SitePath(originOf(page), ::lookUp), go, {
+            setRequestProperty("User-Agent", agent)
+            // As it is, not packed for the way.
+            setRequestProperty("Accept-Encoding", "identity")
+            readTimeout = 30_000
+        }) { c, _, _ -> c.inputStream.use { copy(it, out, go) } }
+
+    /** Goes from redirect to redirect, checks every step, and hands over the first real answer. */
+    private fun <T> follow(
+        start: String, from: SitePath, go: () -> Unit, prepare: HttpURLConnection.() -> Unit, use: (HttpURLConnection, String, SitePath) -> T,
+    ): T {
         var url = start
         var path = from
         repeat(6) {
@@ -104,18 +125,17 @@ class SiteReader(private val store: Store) {
             val c = URL(url).openConnection() as HttpURLConnection
             try {
                 if (c is HttpsURLConnection) pin(c, url)
-                c.connectTimeout = 4000; c.readTimeout = 6000
+                c.connectTimeout = 4000
+                c.prepare()
                 c.instanceFollowRedirects = false
                 if (originOf(url) == path.cookiesFor) CookieManager.getInstance().getCookie(url)?.let { c.setRequestProperty("Cookie", it) }
-                c.setRequestProperty("Accept", "text/html,image/*,*/*")
                 val code = c.responseCode
                 if (code in 300..399) {
                     url = resolve(url, c.getHeaderField("Location"))
                     return@repeat
                 }
                 check(code == 200) { "HTTP $code" }
-                val bytes = c.inputStream.use { readSome(it, 3_000_000, go) }
-                return Page(url, bytes, c.contentType.orEmpty().lowercase(), path)
+                return use(c, url, path)
             } finally { c.disconnect() }
         }
         error("Too many redirects")
@@ -156,6 +176,17 @@ fun readSome(from: InputStream, limit: Int, go: () -> Unit): ByteArray {
         out.write(part, 0, n)
     }
     return out.toByteArray()
+}
+
+/** Everything there is. Calls [go] in between, which throws when it is time to stop. */
+fun copy(from: InputStream, to: OutputStream, go: () -> Unit) {
+    val part = ByteArray(65_536)
+    while (true) {
+        go()
+        val n = from.read(part)
+        if (n < 0) return
+        to.write(part, 0, n)
+    }
 }
 
 private const val MAX_SVG = 300_000

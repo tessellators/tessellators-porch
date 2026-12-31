@@ -77,6 +77,21 @@ class LogicTest {
         assertNull(start.to("https://trap.example.com/")!!.to("http://192.168.0.1/"))
     }
 
+    @Test fun leadsHomeByNameOrAddress() {
+        val names = mapOf("home.example.com" to listOf("192.168.0.4"), "www.example.com" to listOf("203.0.113.9"), "mixed.example.com" to listOf("192.168.0.4", "203.0.113.9"))
+        val find = { h: String -> names[h] ?: throw java.net.UnknownHostException(h) }
+        listOf("http://192.168.0.4/a.zip", "https://nas:5001/a.zip", "https://home.example.com/a.zip").forEach { assertTrue(it, leadsHome(it, find)) }
+        listOf("https://www.example.com/a.zip", "https://mixed.example.com/a.zip", "https://gone.example.com/a.zip").forEach { assertFalse(it, leadsHome(it, find)) }
+    }
+
+    @Test fun copiesUntilTheEndOrTheStop() {
+        val out = java.io.ByteArrayOutputStream()
+        copy(ByteArray(200_000) { 7 }.inputStream(), out) {}
+        assertEquals(200_000, out.size())
+        var steps = 0
+        assertThrows(IllegalStateException::class.java) { copy(object : java.io.InputStream() { override fun read() = 1 }, out) { check(++steps < 10) } }
+    }
+
     @Test fun nothingGoesUnencryptedOutside() {
         val found = { h: String -> if (h == "home.example.com") listOf("10.0.0.1") else listOf("203.0.113.9") }
         assertTrue(goesInTheOpen("http://www.example.com/login", found))
