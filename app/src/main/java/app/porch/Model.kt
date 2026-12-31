@@ -105,6 +105,7 @@ class Model(app: Application) : AndroidViewModel(app) {
                     ?.let { icons[t.id] = it }
             }
         }
+        viewModelScope.launch { DownloadService.news.collect(::say) }
         forgetDeleted()
     }
 

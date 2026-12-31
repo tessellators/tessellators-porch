@@ -2,6 +2,12 @@
 
 Changes that users notice. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Downloads from addresses at home work on Android 17 again. Porch now saves these files itself, also with the screen off.
+
 ## [0.3.1-beta] - 2026-12-28
 
 ### Security

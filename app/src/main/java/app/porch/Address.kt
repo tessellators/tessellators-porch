@@ -84,7 +84,10 @@ fun toHttps(url: String) = if (isPlainHttp(url)) "https://" + url.substring(7) e
  * Unencrypted pages are only allowed on the home network or a VPN. A public name counts as home when all
  * its addresses are there, as with a home server's own domain. [lookUp] turns a name into addresses.
  */
-fun plainHttpAllowed(url: String, lookUp: (String) -> List<String>): Boolean {
+fun plainHttpAllowed(url: String, lookUp: (String) -> List<String>): Boolean = leadsHome(url, lookUp)
+
+/** Whether the host of [url] is on the home network or a VPN, by its name or by all its addresses. */
+fun leadsHome(url: String, lookUp: (String) -> List<String>): Boolean {
     val host = hostOf(url) ?: return false
     if (isLocalHost(host)) return true
     val found = runCatching { lookUp(host) }.getOrDefault(emptyList())

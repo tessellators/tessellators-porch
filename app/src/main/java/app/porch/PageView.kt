@@ -297,12 +297,13 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         web = null
     }
 
-    /** Asks, and hands the file to Android's download service. */
+    /** Asks, and hands the file to Android's download service, or fetches it itself if it is at home. */
     private fun download(url: String, agent: String, disposition: String?, mime: String?, size: Long) {
         if (!url.startsWith("http")) { model.say(str(R.string.download_unsupported)); return }
         val page = address
         scope.launch {
             val safe = safeUrl(url)
+            val home = atHome(safe)
             // Without invisible characters, which can make the end of a name look like another.
             val name = URLUtil.guessFileName(safe, disposition, mime).replace(Regex("[\\p{Cc}\\p{Cf}]"), "")
             val title = str(R.string.download_title)
@@ -310,7 +311,10 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             val body = if (size > 0) str(R.string.download_body_size, hostAndPort(safe), Formatter.formatShortFileSize(activity, size))
             else str(R.string.download_body, hostAndPort(safe))
             model.ask(title, body, str(R.string.download), str(R.string.cancel), detail = name) { yes, _ ->
-                if (yes) fetch(safe, page, name, agent, mime)
+                if (yes && home) {
+                    val cancel = DownloadService.start(activity, safe, page, name, agent)
+                    model.say(str(R.string.downloading, name), Offer(str(R.string.cancel), cancel))
+                } else if (yes) fetch(safe, page, name, agent, mime)
             }
         }
     }
