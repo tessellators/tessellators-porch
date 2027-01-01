@@ -2,9 +2,11 @@
 
 Changes that users notice. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] - 2027-01-01
 
-Porch is now called Tiler. The name changed before 1.0.0, and the app's ID changed with it, so to Android this is a new app. It installs next to the old one and starts empty. Add your pages again, have a look around, and then remove the old app. If your own site has an `assetlinks.json` for your password manager, put in the new version from the [README](README.md#password-managers), because password managers look for the new ID.
+First stable release. Tiler shows the pages of your home lab as tiles that light up while their site answers. A tap opens a page in full screen, without a browser around it, and Tiler remembers its sign-in if you like.
+
+Porch is now called Tiler. The name changed before 1.0.0, and the app's ID changed with it, so to Android this is a new app. It installs next to the old one and starts empty. Add your pages again, have a look around, and then remove the old app. If your own site has an `assetlinks.json` for your password manager, put in the new version from the [README](https://github.com/tessellators/tessellators-porch/blob/main/README.md#password-managers), because password managers look for the new ID.
 
 ### Changed
 
