@@ -4,7 +4,7 @@
 set -uo pipefail
 # Git Bash would turn /sdcard into a Windows path.
 adb() { MSYS_NO_PATHCONV=1 command adb "$@"; }
-app=app.porch.debug
+app=io.github.tessellators.tiler.debug
 out=build/instrumented
 rm -rf "$out"
 mkdir -p "$out/screenshots"

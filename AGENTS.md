@@ -28,7 +28,7 @@ GitHub Actions are off. Look for library updates by hand before each release and
 
 The signing key exists once and never enters the repository. `release.ps1` reads `porch.keystore` and `password.txt` from `signing/`, which git ignores. A signed build without the script reads `PORCH_KEYSTORE_FILE`, `PORCH_KEYSTORE_PASSWORD`, `PORCH_KEY_ALIAS` and `PORCH_KEY_PASSWORD` from environment variables or `local.properties`.
 
-## Map (`app/src/main/java/app/porch`)
+## Map (`app/src/main/java/io/github/tessellators/tiler`)
 
 - `MainActivity`: which screen is on top, lock timer, permission, bars. `Model`: state. `Store`: everything that is saved, PIN, encrypted sign-ins.
 - `Home`: tiles and list. `Edit`: add or change a page. `Settings`: settings. `Lock`: PIN screen.

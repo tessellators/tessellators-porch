@@ -7,7 +7,7 @@ param([switch]$DryRun)
 . "$PSScriptRoot\common.ps1"
 
 $repo = "tessellators/tessellators-porch"
-$app = "app.porch"
+$app = "io.github.tessellators.tiler"
 # Public. Installed apps accept updates only with this certificate.
 $certificate = "cec4778035d2c528222e6ec69a491a2465c4f32eb201561d05bec340618229b7"
 $utf8 = New-Object Text.UTF8Encoding $false
