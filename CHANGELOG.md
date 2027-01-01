@@ -10,6 +10,7 @@ Porch is now called Tiler. The name changed before 1.0.0, and the app's ID chang
 
 ### Changed
 
+- A PIN for the app lock has at least 6 digits.
 - The update check offers a beta only to those who already use one.
 - If you allow notifications for Tiler in Android's settings, the result of a download from home shows there too.
 - A download that needs a sign-in in the browser's own style now says so.

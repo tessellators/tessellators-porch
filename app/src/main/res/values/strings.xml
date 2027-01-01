@@ -202,7 +202,7 @@
     <string name="pin_current">Current PIN</string>
     <string name="pin_new">Choose a PIN</string>
     <string name="pin_again">Enter it again</string>
-    <string name="pin_rules">4 to 8 digits. If you forget it, only clearing the app\'s data helps, which deletes your pages.</string>
+    <string name="pin_rules">6 to 8 digits. If you forget it, only clearing the app\'s data helps, which deletes your pages.</string>
     <string name="pin_wrong">That PIN is wrong. Try again.</string>
     <string name="pin_mismatch">The two PINs differ. Choose one again.</string>
     <string name="pin_wait">Too many tries. Wait %1$d s.</string>
