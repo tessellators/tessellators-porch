@@ -6,6 +6,10 @@ Changes that users notice. The format follows [Keep a Changelog](https://keepach
 
 Porch is now called Tiler. The name changed before 1.0.0, and the app's ID changed with it, so to Android this is a new app. It installs next to the old one and starts empty. Add your pages again, have a look around, and then remove the old app. If your own site has an `assetlinks.json` for your password manager, put in the new version from the [README](README.md#password-managers), because password managers look for the new ID.
 
+### Changed
+
+- The update check offers a beta only to those who already use one.
+
 ## [0.3.2-beta] - 2026-12-31
 
 ### Fixed

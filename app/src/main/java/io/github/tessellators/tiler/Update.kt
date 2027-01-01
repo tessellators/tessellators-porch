@@ -22,7 +22,7 @@ fun updateCheckDue(last: Long, now: Long) = now - last !in 0..<DAY_MS
 fun releasePage(version: Version) = "$PROJECT/releases/tag/v$version"
 
 /** One anonymous request for the list of releases. It includes betas, unlike "releases/latest". */
-suspend fun newestRelease(address: String = RELEASES): Version? = withContext(Dispatchers.IO) {
+suspend fun newestRelease(installed: String, address: String = RELEASES): Version? = withContext(Dispatchers.IO) {
     val c = URL(address).openConnection() as HttpURLConnection
     try {
         c.connectTimeout = 10_000; c.readTimeout = 10_000
@@ -30,13 +30,14 @@ suspend fun newestRelease(address: String = RELEASES): Version? = withContext(Di
         c.setRequestProperty("Accept", "application/vnd.github+json")
         c.setRequestProperty("User-Agent", "tessellators-tiler")
         if (c.responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP ${c.responseCode}")
-        newestIn(c.inputStream.use { it.readText(MAX_ANSWER) })
+        newestIn(c.inputStream.use { it.readText(MAX_ANSWER) }, installed)
     } finally { c.disconnect() }
 }
 
-/** Takes nothing but the version numbers from the answer. */
-fun newestIn(answer: String): Version? = JSONArray(answer).let { all ->
-    (0 until all.length()).map(all::getJSONObject).filterNot { it.optBoolean("draft") }.mapNotNull { Version.parse(it.optString("tag_name")) }.maxOrNull()
+/** The newest release for the [installed] version. Takes nothing but the version numbers from the answer. */
+fun newestIn(answer: String, installed: String): Version? = JSONArray(answer).let { all ->
+    (0 until all.length()).map(all::getJSONObject).filterNot { it.optBoolean("draft") }.mapNotNull { Version.parse(it.optString("tag_name")) }
+        .filter { Version.suits(installed, it) }.maxOrNull()
 }
 
 /** Everything as text, or an error as soon as there is more than [limit] bytes. */
@@ -64,10 +65,15 @@ data class Version(val major: Int, val minor: Int, val patch: Int, val beta: Boo
             Version(a.toInt(), b.toInt(), c.toInt(), beta.isNotEmpty())
         }
 
-        /** [found] if it is newer than the [installed] app. */
+        private fun current(installed: String) = parse(installed.removeSuffix("-debug"))
+
+        /** Betas are only for those who have one. */
+        fun suits(installed: String, found: Version) = !found.beta || current(installed)?.beta == true
+
+        /** [found] if it is newer than the [installed] app and suits it. */
         fun newer(installed: String, found: Version?): Version? {
-            val current = parse(installed.removeSuffix("-debug")) ?: return null
-            return found?.takeIf { it > current }
+            val current = current(installed) ?: return null
+            return found?.takeIf { it > current && suits(installed, it) }
         }
     }
 }

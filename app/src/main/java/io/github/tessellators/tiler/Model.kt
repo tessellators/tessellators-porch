@@ -239,7 +239,7 @@ class Model(app: Application) : AndroidViewModel(app) {
         store.updateCheckedAt = System.currentTimeMillis()
         var end = UpdateState.Idle
         try {
-            store.newestSeen = newestRelease()
+            store.newestSeen = newestRelease(BuildConfig.VERSION_NAME)
             update = Version.newer(BuildConfig.VERSION_NAME, store.newestSeen)
             end = UpdateState.Current
         } catch (_: IOException) { end = UpdateState.Failed
