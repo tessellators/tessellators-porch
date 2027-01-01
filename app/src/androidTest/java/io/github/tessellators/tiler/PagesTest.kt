@@ -48,7 +48,7 @@ class PagesTest {
         if (path.startsWith("/file")) files.offer(headers.firstOrNull { h -> h.startsWith("Cookie:", true) } ?: "none")
         if (path == "/") headers.firstOrNull { h -> h.startsWith("User-Agent:", true) }?.let(agents::offer)
         val sent = headers.firstOrNull { h -> h.startsWith("Authorization:", true) }?.substringAfter(':')?.trim()
-        if (path == "/private" && (sent != SAM || socket.localPort == other.localPort)) {
+        if (path in setOf("/private", "/file-private") && (sent != SAM || socket.localPort == other.localPort)) {
             if (socket.localPort == other.localPort) leaked.offer(sent ?: "asked")
             it.getOutputStream().run {
                 write("HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"Area\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); flush()
@@ -66,7 +66,7 @@ class PagesTest {
             "/private" -> "<title>Private</title>Private"
             "/send" -> """<title>Send</title><form method=post action="http://public.example.invalid/"><input name=a value=b><button>Send</button></form>"""
             "/mail" -> """<title>Mail</title><body style="margin:0"><a href="mailto:sam@example.com" style="display:block;height:100vh;background:#abc">Mail</a>"""
-            "/file", "/file-cut" -> "file"
+            "/file", "/file-cut", "/file-private" -> "file"
             "/upload" -> """<title>Upload</title><body style="margin:0"><input type=file style="display:block;width:100vw;height:100vh;background:#abc">"""
             "/login" -> """<meta name=viewport content="width=device-width"><title>Login</title><form onsubmit="event.preventDefault(); this.remove(); document.body.append('Welcome')">
                 <input name=user autocomplete=username><input name=pass type=password><button>Sign in</button></form>"""
@@ -273,6 +273,26 @@ class PagesTest {
         until("downloading") { tap(text(R.string.download)) }
         until("the bad news") { ui { model.notice.orEmpty().startsWith("Couldn't download") } }
         assertTrue(saved().isEmpty())
+    }
+
+    /** The WebView has the sign-in, the download hasn't. The result is also a notification, for those who allow them. */
+    @Test fun saysWhenADownloadNeedsASignIn() {
+        instrumentation.uiAutomation.grantRuntimePermission(activity.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        val notes = activity.getSystemService(android.app.NotificationManager::class.java)
+        notes.cancelAll()
+        ui { model.store.saveLogin(authKey("http://127.0.0.1:${server.localPort}", "Area"), "sam", "example-only") }
+        open("/private", "Private")
+        for ((path, result) in listOf("/file-private" to R.string.download_sign_in, "/file" to R.string.download_saved)) {
+            js("location.href = '$path'")
+            until("the question") { ui { model.asks.any { it.title == text(R.string.download_title) } } }
+            val name = ui { model.asks.first().detail }
+            until("downloading") { tap(text(R.string.download)) }
+            val message = activity.getString(result, name)
+            until("the result") { ui { model.notice } == message }
+            until("the notification") { notes.activeNotifications.any { it.notification.extras.getString("android.title") == message } }
+        }
+        assertEquals(1, saved().size)
+        notes.cancelAll()
     }
 
     /** The files that this app put into Downloads, with what is in them. */
