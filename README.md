@@ -6,7 +6,7 @@
 
 **Every page of your home lab one tap away, by Tessellators.** An Android app that shows your dashboards and services as tiles, and at a glance which ones answer.
 
-[**Download**](https://github.com/tessellators/tessellators-porch/releases) · [Install](#install) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
+[**Download**](https://github.com/tessellators/tessellators-porch/releases/latest) · [Install](#install) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
 
 <img src="docs/hero.webp" alt="Three phones: pages as coloured tiles in the dark theme, the same pages as a list in the light theme, and large tiles.">
 
@@ -53,7 +53,7 @@ Type an address, and Tiler finds the icon and the name. A tile glows in its site
 
 ## Install
 
-1. Open the [releases](https://github.com/tessellators/tessellators-porch/releases) on your phone and download the `.apk` file of the newest one.
+1. Open the [latest release](https://github.com/tessellators/tessellators-porch/releases/latest) on your phone and download the `.apk` file.
 2. Open the file. Android asks once whether your browser or file manager may install apps. Allow it.
 3. Tap **+** and type the address of your first page. For pages at home, Android asks for access to devices nearby. Allow it.
 
