@@ -20,7 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
-const val PROJECT = "https://github.com/tessellators/tessellators-porch"
+const val PROJECT = "https://github.com/tessellators/tessellators-tiler"
 
 /** Pages of the project. The addresses are fixed here and never come from a server. */
 enum class ProjectLink(@get:StringRes val label: Int, val address: String) {

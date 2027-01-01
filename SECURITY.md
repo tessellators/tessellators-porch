@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Please do not open a public issue for a security problem. Open the [Security tab](https://github.com/tessellators/tessellators-porch/security) of this repository and choose **Report a vulnerability**. The report stays private. Include what you found, how to reproduce it without real addresses or passwords, and what an attacker could do with it.
+Please do not open a public issue for a security problem. Open the [Security tab](https://github.com/tessellators/tessellators-tiler/security) of this repository and choose **Report a vulnerability**. The report stays private. Include what you found, how to reproduce it without real addresses or passwords, and what an attacker could do with it.
 
 This is a volunteer project. There is no guaranteed response time.
 

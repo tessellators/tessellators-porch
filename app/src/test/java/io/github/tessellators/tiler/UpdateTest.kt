@@ -23,7 +23,7 @@ class UpdateTest {
         assertNull(newer("0.3.0-beta"))
         assertNull(newestIn("""[{"tag_name":"v9.0.0","draft":true}]""", "0.3.0-beta"))
         assertThrows(JSONException::class.java) { newestIn("<html>", "0.3.0-beta") }
-        assertEquals("https://github.com/tessellators/tessellators-porch/releases/tag/v0.3.0-beta", releasePage(Version.parse("0.3.0-beta")!!))
+        assertEquals("https://github.com/tessellators/tessellators-tiler/releases/tag/v0.3.0-beta", releasePage(Version.parse("0.3.0-beta")!!))
     }
 
     @Test fun offersBetasOnlyToBetas() {
