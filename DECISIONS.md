@@ -3,7 +3,6 @@
 One line per non-obvious choice. Newest at the bottom.
 
 - Mark: Prism House, a house cut into four tiles, because the app is the front of the home.
-- App ID `app.porch` instead of `io.github.tessellators.porch` (`DEV-33`): the app was installed under this ID before it joined the organisation, and a new ID would lose its pages and sign-ins.
 - One screen decides by state in `Model` what is on top. No navigation library, no dependency injection.
 - Sheets, menus and questions are drawn inside the app's window instead of Material's dialogs and bottom sheets (`DES-27`): those are windows of their own and would show above the lock screen.
 - The lock is off until the user sets a PIN. The PIN of the versions before 0.2.0 was compulsory, so it is ignored.
@@ -37,3 +36,4 @@ One line per non-obvious choice. Newest at the bottom.
 - Mixed content is refused entirely, also pictures. A dashboard on HTTPS that shows a camera over HTTP has to serve it over HTTPS too.
 - The WebView's `X-Requested-With` header names the app. androidx.webkit 1.18.0 has a setting against it, but keeps it for its own use, and WebView 145 doesn't support it. Look again with each update of the library.
 - Porch downloads files from home addresses itself, on every Android version, because Android 17's download service can't reach the home network. It does not ask for the permission to show notifications: the result is shown in the app. A foreground service, because the job for user-started transfers needs Android 14.
+- The app ID changed once, before 1.0.0, from `app.porch` to `io.github.tessellators.tiler` (`DEV-33`), an ID from an address that belongs to this project. To Android this is a new app, so it starts empty. The ID never changes again. The signing key stays the same, with its old file name and alias.

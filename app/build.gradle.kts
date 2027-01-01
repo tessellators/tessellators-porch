@@ -35,7 +35,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.porch"
+        applicationId = "io.github.tessellators.tiler"
         minSdk = 33
         targetSdk = 37
         versionName = appVersion

@@ -66,7 +66,7 @@ Porch tells your password manager which site is open. Many managers still offer 
   "relation": ["delegate_permission/common.get_login_creds"],
   "target": {
     "namespace": "android_app",
-    "package_name": "app.porch",
+    "package_name": "io.github.tessellators.tiler",
     "sha256_cert_fingerprints": ["CE:C4:77:80:35:D2:C5:28:22:2E:6E:C6:9A:49:1A:24:65:C4:F3:2E:B2:01:56:1D:05:BE:C3:40:61:82:29:B7"]
   }
 }]
