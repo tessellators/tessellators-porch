@@ -1,4 +1,4 @@
-# Privacy policy of Porch
+# Privacy policy of Tiler
 
 The app has no accounts, no ads, no analytics and no crash reports. Its makers receive nothing and run no server.
 
@@ -21,12 +21,12 @@ The app connects only to the pages you add and to what these pages load or link 
 
 - It asks each page's server whether it is online, while the tiles are on screen.
 - It reads a page's title and icon from its site, or from where the site says its icon is. A page on the internet can't point it to a device in your home network this way, and cookies go only to the page's own address.
-- It opens the page. From there on, the site sees what any browser sends, and its privacy policy applies. Android's web view also adds the name of the app, `io.github.tessellators.tiler`, to its requests. No released version lets an app switch that off yet. Your own pages, those at the address of a tile or of a saved sign-in or on the same site as the open page, also find a small interface of Porch, because it helps them with sign-ins and pull to refresh.
-- It hands a remembered sign-in only to the same address it was saved for: same protocol, name and port. It does so by itself only at the address of the page you opened, or over HTTPS, and asks you otherwise. If Porch can't tell which address asks, it asks you.
+- It opens the page. From there on, the site sees what any browser sends, and its privacy policy applies. Android's web view also adds the name of the app, `io.github.tessellators.tiler`, to its requests. No released version lets an app switch that off yet. Your own pages, those at the address of a tile or of a saved sign-in or on the same site as the open page, also find a small interface of Tiler, because it helps them with sign-ins and pull to refresh.
+- It hands a remembered sign-in only to the same address it was saved for: same protocol, name and port. It does so by itself only at the address of the page you opened, or over HTTPS, and asks you otherwise. If Tiler can't tell which address asks, it asks you.
 
-Pages are shown by Android System WebView, a part of the phone that Google maintains. Porch switches off its usage statistics and Safe Browsing, which checks visited addresses with Google. This means that Porch does not warn about dangerous sites. As in every app that shows web pages, the WebView still talks to Google Play services on the phone, and may fetch its own settings and fonts from Google. Porch passes nothing to it but the page to open.
+Pages are shown by Android System WebView, a part of the phone that Google maintains. Tiler switches off its usage statistics and Safe Browsing, which checks visited addresses with Google. This means that Tiler does not warn about dangerous sites. As in every app that shows web pages, the WebView still talks to Google Play services on the phone, and may fetch its own settings and fonts from Google. Tiler passes nothing to it but the page to open.
 
-"Open in browser", and, after asking you, links to other apps and downloads are handed to the browser, app or download service of your phone. Porch saves files from your home network itself, in the "Downloads" folder. A download carries your cookies only if it comes from the address of the open page. If you use a password manager, Android shows it the address of the open page, as in any browser.
+"Open in browser", and, after asking you, links to other apps and downloads are handed to the browser, app or download service of your phone. Tiler saves files from your home network itself, in the "Downloads" folder. A download carries your cookies only if it comes from the address of the open page. If you use a password manager, Android shows it the address of the open page, as in any browser.
 
 The links in the "About" section open pages on GitHub in your browser, only when you tap them.
 

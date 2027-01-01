@@ -86,13 +86,13 @@ class ScreensTest {
         shot("certificate-warning"); m.asks.clear()
         m.delete(m.tiles[5]); shot("deleted")
         a.setContent {
-            PorchTheme(theme == AppTheme.Dark) {
+            TilerTheme(theme == AppTheme.Dark) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow)) { Column { AboutRows({}) } }
             }
         }
         shot("about")
         a.setContent {
-            PorchTheme(theme == AppTheme.Dark) {
+            TilerTheme(theme == AppTheme.Dark) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     TroubleView(m, m.tiles[2], Trouble.Away, {}, {}, {})
                     PageControls(0.8f, {}, "http://192.168.0.20:3000", false, true, {}, {}, {}, {}, {}, {}, startOpen = true)

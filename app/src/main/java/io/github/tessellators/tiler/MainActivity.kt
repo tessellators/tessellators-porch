@@ -205,7 +205,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun App() {
         val dark = when (model.theme) { AppTheme.System -> isSystemInDarkTheme(); AppTheme.Light -> false; AppTheme.Dark -> true }
-        PorchTheme(dark) { Screens(dark) }
+        TilerTheme(dark) { Screens(dark) }
     }
 
     @Composable

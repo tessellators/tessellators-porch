@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "tessellators-porch"
+rootProject.name = "tessellators-tiler"
 include(":app")

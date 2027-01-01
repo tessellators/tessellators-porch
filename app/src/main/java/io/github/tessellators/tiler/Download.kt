@@ -36,7 +36,7 @@ private const val LONGEST = 6 * 60 * 60 * 1000L
  */
 class DownloadService : Service() {
     private val scope = MainScope()
-    private val awake by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "porch:download") }
+    private val awake by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tiler:download") }
     private var last = 0
 
     override fun onBind(intent: Intent?): IBinder? = null

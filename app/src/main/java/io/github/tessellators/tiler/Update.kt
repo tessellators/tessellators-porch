@@ -28,7 +28,7 @@ suspend fun newestRelease(address: String = RELEASES): Version? = withContext(Di
         c.connectTimeout = 10_000; c.readTimeout = 10_000
         c.instanceFollowRedirects = false
         c.setRequestProperty("Accept", "application/vnd.github+json")
-        c.setRequestProperty("User-Agent", "tessellators-porch")
+        c.setRequestProperty("User-Agent", "tessellators-tiler")
         if (c.responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP ${c.responseCode}")
         newestIn(c.inputStream.use { it.readText(MAX_ANSWER) })
     } finally { c.disconnect() }

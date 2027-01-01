@@ -289,7 +289,7 @@ class PagesTest {
     @Test fun handsPickedFilesToThePage() {
         val resolver = activity.contentResolver
         val file = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-            android.content.ContentValues().apply { put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "porch-test.txt") })!!
+            android.content.ContentValues().apply { put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "tiler-test.txt") })!!
         try {
             resolver.openOutputStream(file)!!.use { it.write("picked".toByteArray()) }
             val path = android.net.Uri.fromFile(File(activity.filesDir, "secret"))
@@ -380,7 +380,7 @@ class PagesTest {
 
     /** The same small server with a certificate that it made itself. */
     private fun ownCertificate(): ServerSocket {
-        val alias = "porch-test-server"
+        val alias = "tiler-test-server"
         java.security.KeyPairGenerator.getInstance("RSA", "AndroidKeyStore").run {
             initialize(
                 KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_DECRYPT)

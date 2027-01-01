@@ -1,6 +1,6 @@
 # Third-party notices
 
-Porch contains the work of others. Their licences continue to apply to their parts.
+Tiler contains the work of others. Their licences continue to apply to their parts.
 
 ## Libraries in the app
 
