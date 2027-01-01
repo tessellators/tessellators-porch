@@ -357,7 +357,7 @@ class PagesTest {
 
     @Test fun locksOnlyAfterTheChosenTime() {
         assertFalse(ui { model.lockOn })
-        ui { model.store.setPin("2580"); model.lockOn = model.store.lockOn; model.chooseLockAfter(5) }
+        ui { model.store.setPin("258046"); model.lockOn = model.store.lockOn; model.chooseLockAfter(5) }
         assertTrue(ui { model.lockOn })
         leaveAndReturn()
         assertFalse("Came back within 5 minutes", ui { model.locked })
@@ -365,8 +365,22 @@ class PagesTest {
         leaveAndReturn()
         assertTrue("Came back with no time allowed", ui { model.locked })
         shot("locked")
-        "2580".forEach { d -> until("key $d") { tap("$d") }; SystemClock.sleep(200) }
+        "258046".forEach { d -> until("key $d") { tap("$d") }; SystemClock.sleep(200) }
         until("unlocking") { !ui { model.locked } }
+        ui { model.store.removePin(); model.lockOn = false }
+    }
+
+    @Test fun aNewPinHasAtLeastSixDigits() {
+        ui { model.pinTask = PinTask.TurnOn }
+        fun type(digits: String) = digits.forEach { d -> until("key $d") { tap("$d") }; SystemClock.sleep(200) }
+        type("25804")
+        assertFalse("Five are too few", tap(text(R.string.pin_use)))
+        type("6")
+        shot("pin-new")
+        until("using it") { tap(text(R.string.pin_use)) }
+        type("258046")
+        until("the lock") { ui { model.lockOn } }
+        assertTrue(ui { model.store.checkPin("258046") })
         ui { model.store.removePin(); model.lockOn = false }
     }
 

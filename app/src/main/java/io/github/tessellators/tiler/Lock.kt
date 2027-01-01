@@ -33,6 +33,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** How many digits a new PIN has. */
+private const val MIN_PIN = 6
+private const val MAX_PIN = 8
+
 /** Why the PIN screen is up. */
 enum class PinTask { Unlock, TurnOn, Change, TurnOff }
 
@@ -74,7 +78,7 @@ fun PinScreen(store: Store, task: PinTask, onCancel: () -> Unit, onDone: () -> U
     }
 
     fun type(d: Char) {
-        if (wait > 0 || entry.length >= 8) return
+        if (wait > 0 || entry.length >= MAX_PIN) return
         haptic.performHapticFeedback(HapticFeedbackType.KeyboardTap)
         problem = null
         entry += d
@@ -83,7 +87,7 @@ fun PinScreen(store: Store, task: PinTask, onCancel: () -> Unit, onDone: () -> U
         if (entry.length == target) scope.launch { delay(90); if (entry.length == target) submit() }
     }
 
-    val slots = when (step) { Step.Check -> store.pinLength; Step.Confirm -> first.length; Step.Create -> maxOf(4, entry.length) }
+    val slots = when (step) { Step.Check -> store.pinLength; Step.Confirm -> first.length; Step.Create -> maxOf(MIN_PIN, entry.length) }
     val title = when (step) {
         Step.Check -> if (task == PinTask.Unlock) R.string.pin_enter else R.string.pin_current
         Step.Create -> R.string.pin_new
@@ -131,7 +135,7 @@ fun PinScreen(store: Store, task: PinTask, onCancel: () -> Unit, onDone: () -> U
                         row.forEach { k ->
                             Box(Modifier.size(72.dp), Alignment.Center) {
                                 when (k) {
-                                    'x' -> if (step == Step.Create && entry.length >= 4) {
+                                    'x' -> if (step == Step.Create && entry.length >= MIN_PIN) {
                                         Surface(::submit, Modifier.fillMaxSize(), shape = CircleShape, color = colors.primary) {
                                             Box(contentAlignment = Alignment.Center) { Glyph(R.drawable.ic_check, stringResource(R.string.pin_use), tint = colors.onPrimary) }
                                         }
