@@ -21,12 +21,12 @@ class AboutTest {
 
     @Test fun addressesAreFixed() = assertEquals(
         listOf(
-            "https://github.com/tessellators/tessellators-porch",
-            "https://github.com/tessellators/tessellators-porch/releases",
-            "https://github.com/tessellators/tessellators-porch/blob/main/PRIVACY.md",
-            "https://github.com/tessellators/tessellators-porch/blob/main/LICENSE",
-            "https://github.com/tessellators/tessellators-porch/issues",
-            "https://github.com/tessellators/tessellators-porch/blob/main/THIRD_PARTY_NOTICES.md",
+            "https://github.com/tessellators/tessellators-tiler",
+            "https://github.com/tessellators/tessellators-tiler/releases",
+            "https://github.com/tessellators/tessellators-tiler/blob/main/PRIVACY.md",
+            "https://github.com/tessellators/tessellators-tiler/blob/main/LICENSE",
+            "https://github.com/tessellators/tessellators-tiler/issues",
+            "https://github.com/tessellators/tessellators-tiler/blob/main/THIRD_PARTY_NOTICES.md",
         ),
         ProjectLink.entries.map { it.address },
     )

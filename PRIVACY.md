@@ -56,4 +56,4 @@ You can turn the check off again in the settings.
 
 ## Changes to this policy
 
-Changes are made in this file. The [history of this file](https://github.com/tessellators/tessellators-porch/commits/main/PRIVACY.md) shows every earlier version.
+Changes are made in this file. The [history of this file](https://github.com/tessellators/tessellators-tiler/commits/main/PRIVACY.md) shows every earlier version.
