@@ -122,10 +122,11 @@ class LogicTest {
     @Test fun whoMayTalkToTheApp() {
         assertEquals(setOf("http://192.168.0.4:8123", "http://192.168.0.4", "https://192.168.0.4", "https://pi:443"), mayTalk("http://192.168.0.4:8123/x", listOf("https://pi/y")))
         assertEquals(setOf("http://[fd12::3]:80", "http://[fd12::3]", "https://[fd12::3]"), mayTalk("http://[fd12::3]", emptyList()))
-        assertEquals(setOf("https://ha.example.com:443", "http://ha.example.com", "https://ha.example.com", "https://example.com", "https://*.example.com"), mayTalk("https://ha.example.com", emptyList()))
-        // Never a whole top-level domain.
-        assertEquals(setOf("https://example.com:443", "http://example.com", "https://example.com"), mayTalk("https://example.com", emptyList()))
-        assertTrue("http://*.lan" in mayTalk("http://nas.lan:5000", emptyList()))
+        assertEquals(setOf("https://ha.example.com:443", "http://ha.example.com", "https://ha.example.com", "https://*.ha.example.com"), mayTalk("https://ha.example.com", emptyList()))
+        // Never the names next to it, which can belong to someone else.
+        for (host in listOf("name.duckdns.org", "example.co.uk"))
+            assertEquals(setOf("https://$host:443", "http://$host", "https://$host", "https://*.$host"), mayTalk("https://$host", emptyList()))
+        assertEquals(setOf("http://nas.lan:5000", "http://nas.lan", "https://nas.lan", "http://*.nas.lan", "https://*.nas.lan"), mayTalk("http://nas.lan:5000", emptyList()))
         assertEquals(3, mayTalk("http://nas:5000", emptyList()).size)
     }
 

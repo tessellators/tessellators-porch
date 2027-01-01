@@ -313,7 +313,8 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
             model.ask(title, body, str(R.string.download), str(R.string.cancel), detail = name) { yes, _ ->
                 if (yes && home) {
                     val cancel = DownloadService.start(activity, safe, page, name, agent)
-                    model.say(str(R.string.downloading, name), Offer(str(R.string.cancel), cancel))
+                    if (cancel == null) model.say(str(R.string.download_not_started))
+                    else model.say(str(R.string.downloading, name), Offer(str(R.string.cancel), cancel))
                 } else if (yes) fetch(safe, page, name, agent, mime)
             }
         }

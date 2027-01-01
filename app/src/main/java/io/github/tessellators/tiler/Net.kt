@@ -13,6 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
@@ -48,6 +49,9 @@ fun lookUp(host: String): List<String> = InetAddress.getAllByName(host).mapNotNu
 
 fun fingerprint(cert: X509Certificate): String =
     MessageDigest.getInstance("SHA-256").digest(cert.encoded).joinToString(":") { "%02X".format(it) }
+
+/** The address asks for a browser-style sign-in. Only the WebView has it. */
+class SignInNeeded : IOException()
 
 class SiteInfo(val title: String?, val icon: Bitmap?)
 
@@ -134,6 +138,7 @@ class SiteReader(private val store: Store) {
                     url = resolve(url, c.getHeaderField("Location"))
                     return@repeat
                 }
+                if (code == 401) throw SignInNeeded()
                 check(code == 200) { "HTTP $code" }
                 return use(c, url, path)
             } finally { c.disconnect() }

@@ -9,6 +9,16 @@ Porch is now called Tiler. The name changed before 1.0.0, and the app's ID chang
 ### Changed
 
 - The update check offers a beta only to those who already use one.
+- If you allow notifications for Tiler in Android's settings, the result of a download from home shows there too.
+- A download that needs a sign-in in the browser's own style now says so.
+
+### Fixed
+
+- A download that Android doesn't let start no longer closes the app.
+
+### Privacy
+
+- The interface for sign-ins and pull to refresh is there only for a page's own address and names below it, not for its neighbours under the same parent address. If you sign in through a separate portal, such as `auth.example.com`, add it as a page so that Tiler offers to remember the sign-in.
 
 ## [0.3.2-beta] - 2026-12-31
 

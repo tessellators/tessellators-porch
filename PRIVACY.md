@@ -21,12 +21,12 @@ The app connects only to the pages you add and to what these pages load or link 
 
 - It asks each page's server whether it is online, while the tiles are on screen.
 - It reads a page's title and icon from its site, or from where the site says its icon is. A page on the internet can't point it to a device in your home network this way, and cookies go only to the page's own address.
-- It opens the page. From there on, the site sees what any browser sends, and its privacy policy applies. Android's web view also adds the name of the app, `io.github.tessellators.tiler`, to its requests. No released version lets an app switch that off yet. Your own pages, those at the address of a tile or of a saved sign-in or on the same site as the open page, also find a small interface of Tiler, because it helps them with sign-ins and pull to refresh.
+- It opens the page. From there on, the site sees what any browser sends, and its privacy policy applies. Android's web view also adds the name of the app, `io.github.tessellators.tiler`, to its requests. No released version lets an app switch that off yet. Your own pages, those at the address of a tile or of a saved sign-in or below the name of the open page, such as `files.nas.example.com` for `nas.example.com`, also find a small interface of Tiler, because it helps them with sign-ins and pull to refresh.
 - It hands a remembered sign-in only to the same address it was saved for: same protocol, name and port. It does so by itself only at the address of the page you opened, or over HTTPS, and asks you otherwise. If Tiler can't tell which address asks, it asks you.
 
 Pages are shown by Android System WebView, a part of the phone that Google maintains. Tiler switches off its usage statistics and Safe Browsing, which checks visited addresses with Google. This means that Tiler does not warn about dangerous sites. As in every app that shows web pages, the WebView still talks to Google Play services on the phone, and may fetch its own settings and fonts from Google. Tiler passes nothing to it but the page to open.
 
-"Open in browser", and, after asking you, links to other apps and downloads are handed to the browser, app or download service of your phone. Tiler saves files from your home network itself, in the "Downloads" folder. A download carries your cookies only if it comes from the address of the open page. If you use a password manager, Android shows it the address of the open page, as in any browser.
+"Open in browser", and, after asking you, links to other apps and downloads are handed to the browser, app or download service of your phone. Tiler saves files from your home network itself, in the "Downloads" folder. A download carries your cookies only if it comes from the address of the open page, and never a sign-in in the browser's own style. Where a file needs one, use "Open in browser". If you use a password manager, Android shows it the address of the open page, as in any browser.
 
 The links in the "About" section open pages on GitHub in your browser, only when you tap them.
 
@@ -44,6 +44,7 @@ You can turn the check off again in the settings.
 - Network state (`ACCESS_NETWORK_STATE`): to say whether you are offline or away from home.
 - Local network (`ACCESS_LOCAL_NETWORK`): to reach devices at home. Android asks you first.
 - Service in the foreground (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`) and staying awake (`WAKE_LOCK`): to finish a download from home with the screen off. Both are used only while one runs.
+- Notifications (`POST_NOTIFICATIONS`): to show the result of a download from home outside the app too. Tiler never asks for this. You can allow it in Android's settings.
 
 ## Delete your data
 

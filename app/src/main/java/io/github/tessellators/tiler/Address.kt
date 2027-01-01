@@ -124,17 +124,17 @@ fun fillsUnasked(origin: String, tileUrl: String): Boolean =
 
 /**
  * The addresses whose pages may talk to the app, in the form the WebView takes: the page of the tile, its host with
- * and without encryption, the names next to it, such as "auth.example.com" for "grafana.example.com", and [others].
+ * and without encryption, the names below it, and [others]. Never the names next to it: for an address such as
+ * "name.example.co.uk" these can belong to anyone.
  */
 fun mayTalk(tileUrl: String, others: List<String>): Set<String> {
     val rules = (others + tileUrl).mapNotNullTo(mutableSetOf(), ::originOf)
     val host = hostOf(tileUrl)?.ifEmpty { null } ?: return rules
     val name = if (':' in host) "[$host]" else host
     rules += listOf("http://$name", "https://$name")
-    val parent = host.substringAfter('.', "")
-    if (parent.isEmpty() || ':' in host || host.last().isDigit()) return rules
-    if (isLocalHost(host)) rules += listOf("http://*.$parent", "https://*.$parent")
-    else if ('.' in parent) rules += listOf("https://$parent", "https://*.$parent")
+    if ('.' !in host || ':' in host || host.last().isDigit()) return rules
+    rules += "https://*.$host"
+    if (isLocalHost(host)) rules += "http://*.$host"
     return rules
 }
 

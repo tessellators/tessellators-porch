@@ -64,6 +64,8 @@
     <string name="downloads">Downloads</string>
     <string name="download_saved">Saved %1$s in Downloads</string>
     <string name="download_failed">Couldn\'t download %1$s</string>
+    <string name="download_not_started">The download could not start</string>
+    <string name="download_sign_in">%1$s needs a sign-in that Tiler can\'t pass on. Open the page in the browser.</string>
     <string name="download_stopped">Android stopped the download, because it took too long</string>
 
     <!-- Trouble -->
