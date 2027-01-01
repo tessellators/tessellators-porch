@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Porch</string>
+    <string name="app_name">Tiler</string>
 
     <!-- Tiles -->
     <string name="status_checking">Checking</string>
@@ -10,8 +10,8 @@
     <string name="settings">Settings</string>
     <string name="add_page">Add a page</string>
     <string name="empty_title">No pages yet</string>
-    <string name="empty_body">Add one by its address. Porch finds its icon and name.</string>
-    <string name="network_blocked">Android blocks your home network. Porch needs it to open pages there.</string>
+    <string name="empty_body">Add one by its address. Tiler finds its icon and name.</string>
+    <string name="network_blocked">Android blocks your home network. Tiler needs it to open pages there.</string>
     <string name="allow">Allow access</string>
     <string name="tile_online">Online</string>
     <string name="tile_offline">Not answering</string>
@@ -32,7 +32,7 @@
     <string name="name_hint">Home Assistant</string>
     <string name="looking_for_icon">Looking for its icon</string>
     <string name="icon_found">Icon found</string>
-    <string name="icon_missing">No icon yet. Porch tries again when you open the page.</string>
+    <string name="icon_missing">No icon yet. Tiler tries again when you open the page.</string>
     <string name="move_hint">To move a tile, hold it and drag.</string>
     <string name="desktop_site">Desktop site</string>
     <string name="desktop_site_body">Shows the page as on a computer. Pinch to zoom.</string>
@@ -51,7 +51,7 @@
     <string name="not_encrypted">Not encrypted</string>
     <string name="no_browser">No browser found</string>
     <string name="no_app_for_link">No app opens this link</string>
-    <string name="link_refused">Porch doesn\'t open this kind of link</string>
+    <string name="link_refused">Tiler doesn\'t open this kind of link</string>
     <string name="open_app_title">Open another app?</string>
     <string name="open_app_body">This page wants to open a link in another app:</string>
     <string name="open_app">Open</string>
@@ -82,21 +82,21 @@
     <string name="trouble_invalid_title">%1$s can\'t prove who it is</string>
     <string name="trouble_invalid_body">It had a valid certificate before and now shows another one. Someone in this network may be in between, or the certificate has expired. If you changed it yourself, tap “Forget certificates” in the settings.</string>
     <string name="trouble_insecure_title">%1$s isn\'t encrypted</string>
-    <string name="trouble_insecure_body">Porch opens unencrypted pages only on your own network.</string>
+    <string name="trouble_insecure_body">Tiler opens unencrypted pages only on your own network.</string>
     <string name="trouble_crashed_title">%1$s stopped</string>
     <string name="trouble_crashed_body">The page crashed, or Android closed it to free memory.</string>
     <string name="try_again">Try again</string>
 
     <!-- Questions -->
     <string name="remember_title">Remember this sign-in?</string>
-    <string name="remember_body">Porch fills it in the next time %1$s asks. It stays encrypted on this phone.</string>
+    <string name="remember_body">Tiler fills it in the next time %1$s asks. It stays encrypted on this phone.</string>
     <string name="remember">Remember</string>
     <string name="not_now">Not now</string>
     <string name="fill_title">Fill in your sign-in for %1$s?</string>
     <string name="fill_body">This isn\'t the address of the page you opened, and the connection isn\'t encrypted. Fill it in only if you expected to get here.</string>
     <string name="fill">Fill in</string>
     <string name="trust_title">Trust %1$s?</string>
-    <string name="trust_body">It uses its own certificate, which is normal at home. Porch then accepts only this one.</string>
+    <string name="trust_body">It uses its own certificate, which is normal at home. Tiler then accepts only this one.</string>
     <string name="trust_changed_title">%1$s has a new certificate</string>
     <string name="trust_changed_body">It isn\'t the one you trusted before. That is expected after a renewal or a new installation. If nothing changed, don\'t trust it.</string>
     <string name="trust_warn_title">%1$s may not be genuine</string>
@@ -106,8 +106,8 @@
     <string name="dont_trust">Don\'t trust</string>
     <string name="certificate_details">Issued by %1$s\nValid until %2$s\nSHA-256 %3$s</string>
     <string name="sign_in_title">Sign in to %1$s</string>
-    <string name="sign_in_body">Porch remembers this, encrypted on this phone.</string>
-    <string name="sign_in_unsure">Porch can\'t tell which service on %1$s asks, so it doesn\'t remember this.</string>
+    <string name="sign_in_body">Tiler remembers this, encrypted on this phone.</string>
+    <string name="sign_in_unsure">Tiler can\'t tell which service on %1$s asks, so it doesn\'t remember this.</string>
     <string name="sign_in">Sign in</string>
     <string name="username">Username</string>
     <string name="password">Password</string>
@@ -146,7 +146,7 @@
     <string name="refreshing_icons">Refreshing icons</string>
     <string name="section_lock">App lock</string>
     <string name="lock">Lock with a PIN</string>
-    <string name="lock_body">Asks for the PIN when you come back or restart Porch</string>
+    <string name="lock_body">Asks for the PIN when you come back or restart Tiler</string>
     <string name="lock_after">Lock after leaving</string>
     <string name="lock_at_once">At once</string>
     <plurals name="lock_minutes">
@@ -171,13 +171,13 @@
     <string name="delete_all">Delete all app data</string>
     <string name="delete_all_body">Pages, sign-ins, cookies, PIN, settings: everything</string>
     <string name="delete_all_title">Delete all app data?</string>
-    <string name="delete_all_confirm">All pages, icons, remembered sign-ins, cookies, page data, trusted certificates, your PIN and all settings are deleted. This can\'t be undone. Porch then closes.</string>
+    <string name="delete_all_confirm">All pages, icons, remembered sign-ins, cookies, page data, trusted certificates, your PIN and all settings are deleted. This can\'t be undone. Tiler then closes.</string>
     <string name="delete_all_action">Delete everything</string>
     <string name="section_about">About</string>
     <string name="version">Version %1$s</string>
     <string name="section_updates">Updates</string>
     <string name="update_checks">Check for updates</string>
-    <string name="update_checks_body">Asks GitHub at most once a day, while Porch is open</string>
+    <string name="update_checks_body">Asks GitHub at most once a day, while Tiler is open</string>
     <string name="update_check_now">Check now</string>
     <string name="update_checking">Checking</string>
     <string name="update_current">You have the latest version.</string>

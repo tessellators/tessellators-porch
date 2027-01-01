@@ -1,4 +1,4 @@
-# Porch
+# Tiler
 
 ## Principles
 
@@ -19,14 +19,14 @@
 
 ## Release
 
-1. Raise `porch.version` in `gradle.properties` and complete `CHANGELOG.md`. Versions end in `-beta`. Fixes bump PATCH.
+1. Raise `tiler.version` in `gradle.properties` and complete `CHANGELOG.md`. Versions end in `-beta`. Fixes bump PATCH.
 2. Merge, run `.\scripts\check.ps1` on `main`, then push the tag `v<version>`.
 3. Run `.\scripts\release.ps1`. It builds the tag in a fresh clone, signs and checks the APK, and makes a **draft** release with the APK and `SHA256SUMS.txt`. `-DryRun` does everything except the release.
 4. A person checks the draft and publishes it. Never replace a file in a published release. Fix mistakes with a new version.
 
 GitHub Actions are off. Look for library updates by hand before each release and at least once a month; `check.ps1` looks up known vulnerabilities.
 
-The signing key exists once and never enters the repository. `release.ps1` reads `porch.keystore` and `password.txt` from `signing/`, which git ignores. A signed build without the script reads `PORCH_KEYSTORE_FILE`, `PORCH_KEYSTORE_PASSWORD`, `PORCH_KEY_ALIAS` and `PORCH_KEY_PASSWORD` from environment variables or `local.properties`.
+The signing key exists once and never enters the repository. `release.ps1` reads `porch.keystore` and `password.txt` from `signing/`, which git ignores. A signed build without the script reads `TILER_KEYSTORE_FILE`, `TILER_KEYSTORE_PASSWORD`, `TILER_KEY_ALIAS` and `TILER_KEY_PASSWORD` from environment variables or `local.properties`.
 
 ## Map (`app/src/main/java/io/github/tessellators/tiler`)
 

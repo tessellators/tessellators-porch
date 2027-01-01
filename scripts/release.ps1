@@ -1,4 +1,4 @@
-# Builds, signs and checks the release for porch.version, then drafts it on GitHub for a person to publish.
+# Builds, signs and checks the release for tiler.version, then drafts it on GitHub for a person to publish.
 #   .\scripts\release.ps1           needs the pushed tag v<version>
 #   .\scripts\release.ps1 -DryRun   everything except the release
 # The key and its password come from signing\, which git ignores. Back that folder up: without it no new
@@ -12,7 +12,7 @@ $app = "io.github.tessellators.tiler"
 $certificate = "cec4778035d2c528222e6ec69a491a2465c4f32eb201561d05bec340618229b7"
 $utf8 = New-Object Text.UTF8Encoding $false
 
-if ((Get-Content "$root\gradle.properties" -Raw) -notmatch '(?m)^porch\.version=(\S+)') { throw "No porch.version" }
+if ((Get-Content "$root\gradle.properties" -Raw) -notmatch '(?m)^tiler\.version=(\S+)') { throw "No tiler.version" }
 $version = $Matches[1]
 $tag = "v$version"
 $key = "$root\signing\porch.keystore"
@@ -28,7 +28,7 @@ if (-not $DryRun) {
     if ($release -and -not $release.draft) { throw "$tag is published. Fix mistakes with a new version." }
 }
 
-$work = Join-Path ([IO.Path]::GetTempPath()) "porch-$tag-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+$work = Join-Path ([IO.Path]::GetTempPath()) "tiler-$tag-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
 $source = "$work\source"
 $dist = "$work\dist"
 New-Item -ItemType Directory $dist | Out-Null
@@ -43,8 +43,8 @@ try {
     Invoke-Tool "Clone $tag" {
         git -c advice.detachedHead=false clone --quiet --depth 1 --branch $tag -c core.autocrlf=false "https://github.com/$repo.git" $source
     }
-    if ((Get-Content "$source\gradle.properties" -Raw) -notmatch "(?m)^porch\.version=$([regex]::Escape($version))\s*$") {
-        throw "$tag does not match porch.version in its sources"
+    if ((Get-Content "$source\gradle.properties" -Raw) -notmatch "(?m)^tiler\.version=$([regex]::Escape($version))\s*$") {
+        throw "$tag does not match tiler.version in its sources"
     }
     $changes = [IO.File]::ReadAllText("$source\CHANGELOG.md") -replace "`r", ""
     if ($changes -notmatch "(?ms)^## \[$([regex]::Escape($version))\][^\n]*\n(.*?)(?=^## \[|\z)") { throw "CHANGELOG.md has no section for $version" }
@@ -54,17 +54,17 @@ try {
     try {
         Invoke-Gradle "Unit tests and lint" "testDebugUnitTest", "lintRelease"
         try {
-            $env:PORCH_KEYSTORE_FILE = $key
-            $env:PORCH_KEYSTORE_PASSWORD = [IO.File]::ReadAllText($password).Trim()
-            $env:PORCH_KEY_ALIAS = "porch"
-            $env:PORCH_KEY_PASSWORD = $env:PORCH_KEYSTORE_PASSWORD
+            $env:TILER_KEYSTORE_FILE = $key
+            $env:TILER_KEYSTORE_PASSWORD = [IO.File]::ReadAllText($password).Trim()
+            $env:TILER_KEY_ALIAS = "porch"
+            $env:TILER_KEY_PASSWORD = $env:TILER_KEYSTORE_PASSWORD
             Invoke-Gradle "Signed release APK" "assembleRelease"
         } finally {
-            Remove-Item Env:PORCH_KEYSTORE_FILE, Env:PORCH_KEYSTORE_PASSWORD, Env:PORCH_KEY_ALIAS, Env:PORCH_KEY_PASSWORD -ErrorAction SilentlyContinue
+            Remove-Item Env:TILER_KEYSTORE_FILE, Env:TILER_KEYSTORE_PASSWORD, Env:TILER_KEY_ALIAS, Env:TILER_KEY_PASSWORD -ErrorAction SilentlyContinue
         }
     } finally { Pop-Location }
 
-    $name = "tessellators-porch-$version.apk"
+    $name = "tessellators-tiler-$version.apk"
     $apk = "$dist\$name"
     Copy-Item "$source\app\build\outputs\apk\release\app-release.apk" $apk
 
@@ -92,7 +92,7 @@ try {
         $flags = @("--draft", "--verify-tag")
         if ($version.Contains("-")) { $flags += "--prerelease" }
         Invoke-Tool "Draft $tag" {
-            gh release create $tag $apk "$dist\SHA256SUMS.txt" @flags --title "Porch $version" --notes-file "$work\notes.md" --repo $repo
+            gh release create $tag $apk "$dist\SHA256SUMS.txt" @flags --title "Tiler $version" --notes-file "$work\notes.md" --repo $repo
         }
     }
     Write-Host "Files: $dist"

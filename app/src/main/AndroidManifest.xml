@@ -17,7 +17,7 @@
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Porch">
+        android:theme="@style/Theme.Tiler">
         <!-- Asks the WebView to send neither usage statistics nor visited addresses to Google. -->
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
         <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />

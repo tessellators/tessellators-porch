@@ -47,7 +47,7 @@ import java.io.ByteArrayInputStream
 /** Why a page isn't showing. */
 enum class Trouble { NoNetwork, Away, Blocked, NoAnswer, UnknownName, Untrusted, Invalid, Insecure, Crashed }
 
-/** What a file app handed over, without direct paths: those could name a file in Porch's own storage. */
+/** What a file app handed over, without direct paths: those could name a file in Tiler's own storage. */
 fun onlyShared(files: Array<Uri>?): Array<Uri>? = files?.filter { it.scheme == "content" }?.toTypedArray()?.ifEmpty { null }
 
 /** One open page: a WebView, its pull-to-refresh frame and what the UI needs to know about it. */
@@ -136,7 +136,7 @@ class PageView(private val activity: Activity, private val model: Model, tile: T
         // Pages elsewhere don't even see that there is an app. The list can't grow later: the WebView crashes if it
         // changes while a page loads.
         val own = mayTalk(tile.url, model.tiles.map { it.url } + store.loginOrigins)
-        WebViewCompat.addWebMessageListener(w, "porchApp", own) { _, message, origin, isMainFrame, reply ->
+        WebViewCompat.addWebMessageListener(w, "tilerApp", own) { _, message, origin, isMainFrame, reply ->
             // A page can send anything here.
             val data = message.data?.takeIf { it.length < 4000 }?.let { runCatching { JSONObject(it) }.getOrNull() }
             if (data != null) onPageMessage(data, origin.toString(), isMainFrame, reply)

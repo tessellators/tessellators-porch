@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class StoreTest {
     private val context = RuntimeEnvironment.getApplication()
-    private val prefs = context.getSharedPreferences("porch", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("tiler", Context.MODE_PRIVATE)
     private var now = 1_000_000L
     private var boots = 7
     private val wait = PinWait(prefs, { now }, { boots })

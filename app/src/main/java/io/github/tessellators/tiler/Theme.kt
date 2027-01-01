@@ -150,7 +150,7 @@ private val AppShapes = Shapes(extraSmall = RoundedCornerShape(8.dp))
 val darkSurface: Boolean @Composable get() = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
 @Composable
-fun PorchTheme(dark: Boolean, content: @Composable () -> Unit) {
+fun TilerTheme(dark: Boolean, content: @Composable () -> Unit) {
     val colors = if (dark) DarkColors else LightColors
     MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes) {
         // Without a Surface around it, text would be black in the dark theme too.

@@ -8,7 +8,7 @@ package io.github.tessellators.tiler
  */
 const val PAGE_SCRIPT = """
 (() => {
-  const app = window.porchApp;
+  const app = window.tilerApp;
   if (!app) return;
   const post = o => app.postMessage(JSON.stringify(o));
 

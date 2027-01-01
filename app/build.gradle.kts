@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val appVersion: String = providers.gradleProperty("porch.version").get()
+val appVersion: String = providers.gradleProperty("tiler.version").get()
 
 /**
  * SemVer "MAJOR.MINOR.PATCH[-beta]" -> monotonic versionCode.
@@ -15,7 +15,7 @@ val appVersion: String = providers.gradleProperty("porch.version").get()
  */
 fun versionCodeOf(v: String): Int {
     val m = Regex("""^(\d+)\.(\d+)\.(\d+)(-beta)?$""").matchEntire(v)
-        ?: error("porch.version must look like 1.2.3 or 1.2.3-beta, was '$v'")
+        ?: error("tiler.version must look like 1.2.3 or 1.2.3-beta, was '$v'")
     val (major, minor, patch, beta) = m.destructured
     require(minor.toInt() < 100 && patch.toInt() < 100) { "minor and patch must be < 100" }
     val pre = if (beta.isEmpty()) 2 else 1
@@ -45,12 +45,12 @@ android {
 
     signingConfigs {
         create("release") {
-            val store = secret("PORCH_KEYSTORE_FILE")
+            val store = secret("TILER_KEYSTORE_FILE")
             if (store != null) {
                 storeFile = file(store)
-                storePassword = secret("PORCH_KEYSTORE_PASSWORD")
-                keyAlias = secret("PORCH_KEY_ALIAS")
-                keyPassword = secret("PORCH_KEY_PASSWORD")
+                storePassword = secret("TILER_KEYSTORE_PASSWORD")
+                keyAlias = secret("TILER_KEY_ALIAS")
+                keyPassword = secret("TILER_KEY_PASSWORD")
             }
         }
     }
@@ -60,7 +60,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (secret("PORCH_KEYSTORE_FILE") != null) {
+            if (secret("TILER_KEYSTORE_FILE") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }

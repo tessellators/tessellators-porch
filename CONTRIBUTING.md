@@ -1,4 +1,4 @@
-# Contributing to Porch
+# Contributing to Tiler
 
 Thank you for helping. Issues, ideas, design feedback and pull requests are welcome.
 

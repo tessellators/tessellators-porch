@@ -2,9 +2,9 @@
 
 <img src="docs/mark.webp" width="96" alt="">
 
-# Porch
+# Tiler
 
-**The front of your home lab, by Tessellators.** An Android app that keeps every dashboard and service one tap away.
+**Every page of your home lab one tap away, by Tessellators.** An Android app that shows your dashboards and services as tiles, and at a glance which ones answer.
 
 [**Download**](https://github.com/tessellators/tessellators-porch/releases) · [Install](#install) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
 
@@ -14,12 +14,14 @@
 
 **Beta** for Android 13 and newer. The app works day to day, but it is new. Expect rough edges and [say what you notice](https://github.com/tessellators/tessellators-porch/issues).
 
+Until version 0.3.2 this app was called Porch. It is a new app to Android: add your pages again, then remove the old one.
+
 > [!IMPORTANT]
 > **Built with agentic AI. No guarantee.** Agentic AI was used to build this project, including code, tests and documents. It can contain errors and security problems that nobody has noticed yet. Review and verify the code yourself before you rely on it. See [Disclaimer](#disclaimer).
 
 ## Tiles that know their site
 
-Type an address, and Porch finds the icon and the name. A tile glows in its site's own colour while the site answers, and turns grey when it doesn't. Hold and drag to sort, hold to edit.
+Type an address, and Tiler finds the icon and the name. A tile glows in its site's own colour while the site answers, and turns grey when it doesn't. Hold and drag to sort, hold to edit.
 
 - Five tile sizes or a list, from the top or the bottom of the screen
 - Light and dark theme
@@ -40,7 +42,7 @@ Type an address, and Porch finds the icon and the name. A tile glows in its site
 ## Private by design
 
 - **The app collects and shares nothing.** No accounts, ads, analytics or crash reports, and no server behind the app.
-- **It opens only the pages you add**, and what these pages load or link to. Android's own web view shows them. Porch switches off its usage statistics and address checks, but the web view still contacts Google Play services on the phone and may fetch its own settings and fonts from Google.
+- **It opens only the pages you add**, and what these pages load or link to. Android's own web view shows them. Tiler switches off its usage statistics and address checks, but the web view still contacts Google Play services on the phone and may fetch its own settings and fonts from Google.
 - **It looks for new versions only if you turn that on.** Then it asks GitHub at most once a day for the list of releases, and downloads nothing by itself.
 - **Remembered passwords are encrypted** with a key in the phone's secure hardware. The PIN is stored only as a check value.
 - **Nothing leaves in a backup.** Android's cloud backup and device transfer are off.
@@ -59,7 +61,7 @@ New versions install over the old one and keep your pages.
 
 ## Password managers
 
-Porch tells your password manager which site is open. Many managers still offer passwords only in browsers they know, or when the site itself vouches for the app. For a site with your own public domain, serve this file at `https://<your domain>/.well-known/assetlinks.json`:
+Tiler tells your password manager which site is open. Many managers still offer passwords only in browsers they know, or when the site itself vouches for the app. For a site with your own public domain, serve this file at `https://<your domain>/.well-known/assetlinks.json`:
 
 ```json
 [{
@@ -72,7 +74,7 @@ Porch tells your password manager which site is open. Many managers still offer 
 }]
 ```
 
-This cannot work for local addresses such as `192.168.0.10`. For these, let Porch remember the sign-in when it asks.
+This cannot work for local addresses such as `192.168.0.10`. For these, let Tiler remember the sign-in when it asks.
 
 ## Build
 
@@ -98,7 +100,7 @@ The pictures show invented addresses. Names and logos of the services in them be
 
 ## Disclaimer
 
-Agentic AI was used to build Porch, directed by a person. This includes code, tests and documents. Testing does not prove that it is free of errors, security problems or behaviour that differs from the description.
+Agentic AI was used to build Tiler, directed by a person. This includes code, tests and documents. Testing does not prove that it is free of errors, security problems or behaviour that differs from the description.
 
 Review and verify the code yourself before you install it, build on it or trust it with your data. You use it at your own risk.
 

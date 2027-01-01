@@ -33,12 +33,12 @@ enum class TileSize(val columns: Int, val icon: Int, val showName: Boolean, val 
     Largest(2, 88, true, true),
 }
 
-/** How long Porch may stay in the background before it locks. */
+/** How long Tiler may stay in the background before it locks. */
 val lockChoices = listOf(0, 1, 5, 15, 60)
 
 /** Everything the app remembers. It all stays in the app's private storage on the phone. */
 class Store(context: Context) {
-    private val prefs = context.getSharedPreferences("porch", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("tiler", Context.MODE_PRIVATE)
     private val iconDir = File(context.filesDir, "icons").apply { mkdirs() }
     private val pinWait = PinWait(prefs, SystemClock::elapsedRealtime) { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0) }
 
@@ -134,7 +134,7 @@ class Store(context: Context) {
     val pinWaitMs get() = pinWait.left()
 
     private fun pinMac(salt: ByteArray, pin: String) = Mac.getInstance("HmacSHA256").run {
-        init(key("porch-pin", KeyProperties.KEY_ALGORITHM_HMAC_SHA256, KeyProperties.PURPOSE_SIGN))
+        init(key("tiler-pin", KeyProperties.KEY_ALGORITHM_HMAC_SHA256, KeyProperties.PURPOSE_SIGN))
         update(salt)
         doFinal(pin.toByteArray())
     }
@@ -178,7 +178,7 @@ class Store(context: Context) {
         apply()
     }
 
-    private fun aes() = key("porch-logins", KeyProperties.KEY_ALGORITHM_AES, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+    private fun aes() = key("tiler-logins", KeyProperties.KEY_ALGORITHM_AES, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
 
     private fun encrypt(text: String): String = Cipher.getInstance("AES/GCM/NoPadding").run {
         init(Cipher.ENCRYPT_MODE, aes())
