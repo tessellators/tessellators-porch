@@ -12,7 +12,7 @@
 
 </div>
 
-**Beta** for Android 13 and newer. The app works day to day, but it is new. Expect rough edges and [say what you notice](https://github.com/tessellators/tessellators-porch/issues).
+For Android 13 and newer. [Say what you notice](https://github.com/tessellators/tessellators-porch/issues).
 
 Until version 0.3.2 this app was called Porch. It is a new app to Android: add your pages again, then remove the old one.
 

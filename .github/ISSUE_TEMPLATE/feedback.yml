@@ -1,17 +1,17 @@
-name: Beta feedback
+name: Feedback
 description: First impressions, what you like, what confused you
 labels: [feedback]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for trying the beta. Short notes are welcome. Please do not include personal data: no real addresses, page names or screenshots of your own pages.
+        Thank you for trying Tiler. Short notes are welcome. Please do not include personal data: no real addresses, page names or screenshots of your own pages.
   - type: input
     id: version
     attributes:
       label: App version
       description: At the end of the settings
-      placeholder: "0.3.0-beta"
+      placeholder: "1.0.0"
   - type: textarea
     id: good
     attributes:
