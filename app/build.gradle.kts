@@ -29,7 +29,7 @@ val localProps = Properties().apply {
 fun secret(name: String): String? = System.getenv(name) ?: localProps.getProperty(name)
 
 android {
-    namespace = "app.porch"
+    namespace = "io.github.tessellators.tiler"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
