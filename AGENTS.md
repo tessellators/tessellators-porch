@@ -19,7 +19,7 @@
 
 ## Release
 
-1. Raise `tiler.version` in `gradle.properties` and complete `CHANGELOG.md`. Versions end in `-beta`. Fixes bump PATCH.
+1. Raise `tiler.version` in `gradle.properties` and complete `CHANGELOG.md`. Versions are `MAJOR.MINOR.PATCH`, and fixes bump PATCH. A beta ends in `-beta` and is a pre-release.
 2. Merge, run `.\scripts\check.ps1` on `main`, then push the tag `v<version>`.
 3. Run `.\scripts\release.ps1`. It builds the tag in a fresh clone, signs and checks the APK, and makes a **draft** release with the APK and `SHA256SUMS.txt`. `-DryRun` does everything except the release.
 4. A person checks the draft and publishes it. Never replace a file in a published release. Fix mistakes with a new version.
