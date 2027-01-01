@@ -8,7 +8,7 @@ import java.io.InputStream
 
 class UpdateTest {
     private fun newer(installed: String, vararg tags: String) =
-        Version.newer(installed, newestIn(tags.joinToString(",", "[", "]") { """{"tag_name":"$it","html_url":"https://example.com"}""" }))?.toString()
+        Version.newer(installed, newestIn(tags.joinToString(",", "[", "]") { """{"tag_name":"$it","html_url":"https://example.com"}""" }, installed))?.toString()
 
     @Test fun ordersBetasAndFinals() {
         val sorted = listOf("0.1.0-beta", "0.1.1-beta", "0.2.0-beta", "0.10.0-beta", "1.0.0-beta", "1.0.0", "1.0.1-beta").map { Version.parse(it)!! }
@@ -21,9 +21,20 @@ class UpdateTest {
         assertEquals("0.3.0", newer("0.3.0-beta", "v0.3.0", "v0.3.0-beta"))
         assertNull(newer("0.3.0-beta-debug", "v0.3.0-beta", "v0.1.0"))
         assertNull(newer("0.3.0-beta"))
-        assertNull(newestIn("""[{"tag_name":"v9.0.0","draft":true}]"""))
-        assertThrows(JSONException::class.java) { newestIn("<html>") }
+        assertNull(newestIn("""[{"tag_name":"v9.0.0","draft":true}]""", "0.3.0-beta"))
+        assertThrows(JSONException::class.java) { newestIn("<html>", "0.3.0-beta") }
         assertEquals("https://github.com/tessellators/tessellators-porch/releases/tag/v0.3.0-beta", releasePage(Version.parse("0.3.0-beta")!!))
+    }
+
+    @Test fun offersBetasOnlyToBetas() {
+        assertNull(newer("1.0.0", "v1.1.0-beta", "v1.0.0"))
+        assertEquals("1.0.1", newer("1.0.0", "v1.1.0-beta", "v1.0.1", "v1.0.0"))
+        assertEquals("1.0.0", newer("0.3.2-beta", "v1.0.0", "v0.3.2-beta"))
+        assertEquals("1.1.0", newer("1.1.0-beta", "v1.1.0", "v1.1.0-beta"))
+        assertEquals("1.2.0-beta", newer("1.1.0-beta", "v1.2.0-beta", "v1.1.0"))
+        // One that an earlier version of the app found and saved.
+        assertNull(Version.newer("1.0.0", Version.parse("1.1.0-beta")))
+        assertEquals("1.0.1", Version.newer("1.0.0", Version.parse("1.0.1"))?.toString())
     }
 
     @Test fun checksOnceADay() {
@@ -58,7 +69,7 @@ class UpdateTest {
                     }
                 }
             }
-            assertThrows(IOException::class.java) { kotlinx.coroutines.runBlocking { newestRelease("http://127.0.0.1:${server.localPort}/a") } }
+            assertThrows(IOException::class.java) { kotlinx.coroutines.runBlocking { newestRelease("0.3.0-beta", "http://127.0.0.1:${server.localPort}/a") } }
             assertEquals(1, seen.get())
         }
     }
